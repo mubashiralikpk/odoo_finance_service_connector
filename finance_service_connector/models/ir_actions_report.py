@@ -20,7 +20,4 @@ class IrActionsReport(models.Model):
         move = self.env['account.move'].browse(ids)
         if not move.fsc_is_gobd_document or move.move_type not in ('out_invoice', 'out_refund'):
             return content, report_type
-        original = move._fsc_original_pdf()
-        if original:
-            content = original
-        return move._fsc_stamped_pdf(content), report_type
+        return move._fsc_display_pdf(fallback=content) or content, report_type

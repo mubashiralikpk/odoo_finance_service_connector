@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Member: payment method + SEPA mandate (used as default on new invoices) -->
+    <record id="view_partner_form_inherit_fsc_payment" model="ir.ui.view">
+        <field name="name">res.partner.form.inherit.fsc.payment</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="account.view_partner_property_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//group[@name='banks']" position="after">
+                <group string="Payment (e-invoice)" name="fsc_payment">
+                    <field name="fsc_payment_method"/>
+                    <field name="fsc_sepa_mandate_ref" invisible="fsc_payment_method != 'direct_debit'"
+                           required="fsc_payment_method == 'direct_debit'"/>
+                    <field name="fsc_sepa_mandate_date" invisible="fsc_payment_method != 'direct_debit'"/>
+                </group>
+            </xpath>
+        </field>
+    </record>
+</odoo>

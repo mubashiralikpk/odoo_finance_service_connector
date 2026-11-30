@@ -35,6 +35,9 @@ class ResCompany(models.Model):
         help='Invoices to business customers (contact type "Company") in the EU can only be issued when '
              'the customer has a VAT ID. Private customers (contact type "Individual", B2C) and businesses '
              'outside the EU never need one.')
+    fsc_creditor_id = fields.Char(
+        string='SEPA creditor ID (Gläubiger-ID)',
+        help='Needed for invoices paid by SEPA direct debit (BT-90), e.g. DE98ZZZ09999999999.')
     check_account_audit_trail = fields.Boolean(default=True)
 
     @api.constrains('fsc_retention_years')

@@ -50,6 +50,11 @@
             </i>
         </xpath>
 
+        <!-- "on this account" only for bank transfers (direct debit / card / cash have their own statement) -->
+        <xpath expr="//p[@name='payment_communication']/t[@t-if='o.partner_bank_id']" position="attributes">
+            <attribute name="t-if">o.partner_bank_id and (not o.fsc_is_gobd_document or (o.fs_payment_method or 'transfer') == 'transfer')</attribute>
+        </xpath>
+
         <!-- document title -->
         <xpath expr="//div[hasclass('page')]/h2/span[@t-if=&quot;o.move_type == 'out_invoice' and o.state == 'posted'&quot;]" position="replace">
             <span t-if="o.move_type == 'out_invoice' and o.state == 'posted'" t-out="o._fsc_document_title()"/>

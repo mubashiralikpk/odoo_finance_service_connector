@@ -13,6 +13,9 @@ schematron. On top of Odoo's XML this adds:
   - BG-8   buyer address from the invoice snapshot (same as the PDF)
   - BG-14  service period instead of Odoo's invoice-date..due-date period
   - BG-3   preceding invoice reference on credit notes (BT-25/BT-26)
+  - BT-46  member number as buyer identifier (leading zeros kept)
+  - BG-16  payment means from the invoice: transfer 58, direct debit 59 (BT-89/90/91),
+           card 48, cash 10; vouchers / credits without payment means
 """
 from lxml import etree
 
@@ -126,6 +129,14 @@ class AccountEdiXmlCII(models.AbstractModel):
             if email is not None and invoice.fs_rcpt_email:
                 email.text = invoice.fs_rcpt_email
 
+        # BT-46 buyer identifier = member number (never BT-10)
+        if buyer is not None and (invoice.fs_rcpt_member_number or '').strip():
+            buyer.insert(0, _el('ID', invoice.fs_rcpt_member_number.strip()))
+
+        # BG-16 payment means (BT-81) from the invoice's payment method
+        if settlement is not None:
+            self._fsc_patch_payment_means(invoice, settlement)
+
         # CII-SR-312: the ship-to party carries no contact in EN 16931
         for contact in tree.findall('.//ram:ShipToTradeParty/ram:DefinedTradeContact', NS):
             contact.getparent().remove(contact)
@@ -157,6 +168,47 @@ class AccountEdiXmlCII(models.AbstractModel):
                 ref.append(formatted)
             summary.addnext(ref)
         return tree
+
+    def _fsc_patch_payment_means(self, invoice, settlement):
+        code = invoice._fsc_payment_means_code()
+        means = settlement.find('ram:SpecifiedTradeSettlementPaymentMeans', NS)
+        if code is None:                       # voucher / credits: no payment instruction
+            if means is not None:
+                settlement.remove(means)
+            return
+        if means is None:
+            means = _el('SpecifiedTradeSettlementPaymentMeans')
+            means.append(_el('TypeCode', code))
+            anchor = settlement.find('ram:InvoiceCurrencyCode', NS)
+            anchor.addnext(means)
+        type_code = means.find('ram:TypeCode', NS)
+        type_code.text = code
+        if code != '58':                       # only a transfer goes to the seller account
+            for tag in ('PayeePartyCreditorFinancialAccount', 'PayeeSpecifiedCreditorFinancialInstitution'):
+                for node in means.findall('ram:' + tag, NS):
+                    means.remove(node)
+        if code == '59':
+            iban = invoice._fsc_debtor_iban()
+            if iban:                           # BT-91 debited account
+                debtor = _el('PayerPartyDebtorFinancialAccount')
+                debtor.append(_el('IBANID', iban))
+                type_code.addnext(debtor)
+            if invoice.company_id.fsc_creditor_id:   # BT-90 creditor ID: first child of the settlement
+                settlement.insert(0, _el('CreditorReferenceID', invoice.company_id.fsc_creditor_id))
+            if invoice.fs_sepa_mandate_ref:          # BT-89 mandate reference
+                terms = settlement.find('ram:SpecifiedTradePaymentTerms', NS)
+                if terms is None:
+                    terms = _el('SpecifiedTradePaymentTerms')
+                    settlement.find('ram:SpecifiedTradeSettlementHeaderMonetarySummation', NS).addprevious(terms)
+                mandate = _el('DirectDebitMandateID', invoice.fs_sepa_mandate_ref)
+                due = terms.find('ram:DueDateDateTime', NS)
+                desc = terms.find('ram:Description', NS)
+                if due is not None:
+                    due.addnext(mandate)
+                elif desc is not None:
+                    desc.addnext(mandate)
+                else:
+                    terms.insert(0, mandate)
 
 
 UBL_CAC = 'urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2'
@@ -198,4 +250,49 @@ class AccountEdiXmlUBLDE(models.AbstractModel):
                 anchor.addnext(scheme)
             else:
                 party.append(scheme)
+        self._fsc_patch_ubl_buyer_id(invoice, tree)
+        self._fsc_patch_ubl_payment_means(invoice, tree)
         return etree.tostring(tree, xml_declaration=True, encoding='UTF-8'), errors
+
+    def _fsc_patch_ubl_buyer_id(self, invoice, tree):
+        """BT-46 member number as buyer identifier."""
+        member = (invoice.fs_rcpt_member_number or '').strip()
+        party = tree.find('cac:AccountingCustomerParty/cac:Party', UBL_NS)
+        if not member or party is None:
+            return
+        ident = etree.Element('{%s}PartyIdentification' % UBL_CAC)
+        etree.SubElement(ident, '{%s}ID' % UBL_CBC).text = member
+        endpoint = party.find('cbc:EndpointID', UBL_NS)
+        if endpoint is not None:
+            endpoint.addnext(ident)
+        else:
+            party.insert(0, ident)
+
+    def _fsc_patch_ubl_payment_means(self, invoice, tree):
+        """XRechnung: transfer 58 (BR-DE-23) or SEPA direct debit 59 (BR-DE-25)."""
+        code = invoice._fsc_payment_means_code()
+        for means in tree.findall('cac:PaymentMeans', UBL_NS):
+            code_node = means.find('cbc:PaymentMeansCode', UBL_NS)
+            if code_node is not None and code:
+                code_node.text = code
+                if 'name' in code_node.attrib:
+                    code_node.set('name', {'58': 'SEPA credit transfer', '59': 'SEPA direct debit'}.get(code, code_node.get('name')))
+            if code == '59':
+                for node in means.findall('cac:PayeeFinancialAccount', UBL_NS):
+                    means.remove(node)
+                mandate = etree.SubElement(means, '{%s}PaymentMandate' % UBL_CAC)
+                etree.SubElement(mandate, '{%s}ID' % UBL_CBC).text = invoice.fs_sepa_mandate_ref or ''
+                payer = etree.SubElement(mandate, '{%s}PayerFinancialAccount' % UBL_CAC)
+                etree.SubElement(payer, '{%s}ID' % UBL_CBC).text = invoice._fsc_debtor_iban() or ''
+        if code == '59' and invoice.company_id.fsc_creditor_id:
+            party = tree.find('cac:AccountingSupplierParty/cac:Party', UBL_NS)
+            if party is not None:   # BT-90 creditor ID as seller identifier with scheme SEPA
+                ident = etree.Element('{%s}PartyIdentification' % UBL_CAC)
+                id_node = etree.SubElement(ident, '{%s}ID' % UBL_CBC)
+                id_node.text = invoice.company_id.fsc_creditor_id
+                id_node.set('schemeID', 'SEPA')
+                endpoint = party.find('cbc:EndpointID', UBL_NS)
+                if endpoint is not None:
+                    endpoint.addnext(ident)
+                else:
+                    party.insert(0, ident)

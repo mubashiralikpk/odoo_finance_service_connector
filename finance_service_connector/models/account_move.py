@@ -27,6 +27,8 @@ from odoo.osv import expression
 from odoo.exceptions import UserError
 from odoo.tools.translate import code_translations
 
+from .res_partner import FSC_PAYMENT_METHODS, FSC_PAYMENT_MEANS_CODE
+
 _logger = logging.getLogger(__name__)
 
 # Same buckets as the Finance admin "Invoice type" picker
@@ -98,6 +100,7 @@ FSC_LOCKED_FIELDS = {
     'fs_document_title', 'fs_intro_text', 'fs_payment_terms_text', 'fs_postscript',
     'fs_rcpt_street2', 'fs_rcpt_street', 'fs_rcpt_zip', 'fs_rcpt_city', 'fs_rcpt_country_id',
     'fs_rcpt_email', 'fs_rcpt_member_number', 'fsc_export_evidence_ref',
+    'fs_payment_method', 'fs_sepa_mandate_ref',
 }
 
 
@@ -197,7 +200,16 @@ class AccountMove(models.Model):
     fsc_paid_pdf_file = fields.Binary(attachment=True, copy=False, readonly=True)       # 17.0.2.3.0 copies
     fsc_cancelled_pdf_file = fields.Binary(attachment=True, copy=False, readonly=True)  # 17.0.2.3.0 copies
     fsc_version_pdf_file = fields.Binary(attachment=True, copy=False, readonly=True)    # document versions
+    fsc_version_xml_file = fields.Binary(attachment=True, copy=False, readonly=True)    # XML of paid versions
     fsc_version_count = fields.Integer(string='Document versions', compute='_compute_fsc_version_count')
+    fs_payment_method = fields.Selection(
+        FSC_PAYMENT_METHODS, string='Payment method', compute='_compute_fs_payment_method',
+        store=True, readonly=False, precompute=True,
+        help='How the member pays. Written to the e-invoice as payment means (BT-81): '
+             'transfer 58, direct debit 59, card 48, cash 10; vouchers / credits have none.')
+    fs_sepa_mandate_ref = fields.Char(
+        string='SEPA mandate reference', compute='_compute_fs_payment_method',
+        store=True, readonly=False, precompute=True)
     fsc_customer_type = fields.Selection([
         ('b2b', 'Business (B2B)'),
         ('b2c', 'Private (B2C)'),
@@ -253,7 +265,8 @@ class AccountMove(models.Model):
                  'fs_invoice_type', 'fs_buyer_reference', 'fsc_export_evidence_ref',
                  'partner_bank_id', 'amount_total', 'reversed_entry_id',
                  'partner_id.commercial_partner_id.is_company', 'partner_id.commercial_partner_id.vat',
-                 'company_id.fsc_b2b_require_vat')
+                 'company_id.fsc_b2b_require_vat', 'fs_payment_method', 'fs_sepa_mandate_ref',
+                 'company_id.fsc_creditor_id', 'partner_id.commercial_partner_id.bank_ids')
     def _compute_fsc_compliance_issues(self):
         for move in self:
             if move.state != 'draft' or not move.fsc_is_gobd_document:
@@ -325,7 +338,8 @@ class AccountMove(models.Model):
             partner = move.partner_id.commercial_partner_id
             move.fsc_customer_type = (partner.is_company and 'b2b' or 'b2c') if partner else False
 
-    @api.depends('invoice_line_ids.tax_ids', 'reversed_entry_id', 'partner_id.vat', 'fsc_replaces_id')
+    @api.depends('invoice_line_ids.tax_ids', 'reversed_entry_id', 'partner_id.vat', 'fsc_replaces_id',
+                 'fs_payment_method', 'fs_sepa_mandate_ref', 'amount_total', 'invoice_date_due')
     def _compute_fsc_legal_statements(self):
         for move in self:
             move.fsc_legal_statements = '\n'.join(move._fsc_legal_statement_lines()) or False
@@ -412,11 +426,26 @@ class AccountMove(models.Model):
                     commercial.street, commercial.zip, commercial.city, commercial.country_id):
                 issues.append(_('For XRechnung customers the address comes from the customer record. '
                                 'Edit the customer instead of this invoice.'))
-        if self.move_type == 'out_invoice' and edi_format in ('zugferd', 'facturx', 'xrechnung') \
-                and not self.partner_bank_id:
+        method = self.fs_payment_method or 'transfer'
+        if self.move_type == 'out_invoice' and method == 'transfer' \
+                and edi_format in ('zugferd', 'facturx', 'xrechnung') and not self.partner_bank_id:
             issues.append(_('Choose your bank account (Recipient Bank on the Other Info tab): '
                             'the e-invoice needs payment instructions (BR-DE-1).'))
-        if self.move_type == 'out_invoice' and self.partner_bank_id and not self.partner_bank_id.allow_out_payment:
+        if self.move_type == 'out_invoice' and method == 'direct_debit':
+            if not company.fsc_creditor_id:
+                issues.append(_('SEPA direct debit needs your creditor ID (Gläubiger-ID, BT-90): '
+                                'Settings → Invoicing → GoBD (Germany).'))
+            if not self.fs_sepa_mandate_ref:
+                issues.append(_('SEPA direct debit needs the mandate reference (BT-89): set it on the member '
+                                'or on this invoice.'))
+            if not self._fsc_debtor_iban():
+                issues.append(_('SEPA direct debit needs the member\'s IBAN (BT-91): add a bank account '
+                                'on the member.'))
+        if self.move_type == 'out_invoice' and edi_format == 'xrechnung' and method in ('card', 'cash', 'voucher'):
+            issues.append(_('XRechnung allows only bank transfer or SEPA direct debit as payment method '
+                            '(BR-DE-23 / BR-DE-24 / BR-DE-25).'))
+        if self.move_type == 'out_invoice' and method == 'transfer' and self.partner_bank_id \
+                and not self.partner_bank_id.allow_out_payment:
             issues.append(_('Your bank account %s is not trusted yet: open it in the bank settings and '
                             'click "Send Money" to trust it.', self.partner_bank_id.display_name))
 
@@ -547,6 +576,21 @@ class AccountMove(models.Model):
                     lines.append(_('VAT ID of the recipient: %s', self.partner_id.commercial_partner_id.vat))
                 if cat == 'G' and self.fsc_export_evidence_ref:
                     lines.append(_('Export evidence: %s', self.fsc_export_evidence_ref))
+        method = self.fs_payment_method or 'transfer'
+        if self.move_type == 'out_invoice' and method == 'direct_debit':
+            iban = self._fsc_debtor_iban() or ''
+            masked = (iban[:4] + ' **** ' + iban[-4:]) if len(iban) > 8 else iban
+            lines.append(_('The amount of %(amount)s will be collected by SEPA direct debit from your account '
+                           '%(iban)s on or after %(date)s. Mandate reference: %(mandate)s · Creditor ID: %(creditor)s.',
+                           amount=tools.format_amount(self.env, self.amount_total, self.currency_id),
+                           iban=masked, date=tools.format_date(self.env, self.invoice_date_due or self.invoice_date),
+                           mandate=self.fs_sepa_mandate_ref or '', creditor=self.company_id.fsc_creditor_id or ''))
+        elif self.move_type == 'out_invoice' and method == 'card':
+            lines.append(_('Payment method: card.'))
+        elif self.move_type == 'out_invoice' and method == 'cash':
+            lines.append(_('Payment method: cash.'))
+        elif self.move_type == 'out_invoice' and method == 'voucher':
+            lines.append(_('Settled with a voucher / credits.'))
         if self.move_type == 'out_invoice' and self.fsc_replaces_id:
             old = self.fsc_replaces_id
             if old.fsc_cancellation_id:
@@ -876,6 +920,19 @@ class AccountMove(models.Model):
         archive = self.sudo().fsc_archive_ids.filtered(lambda a: a.kind == 'pdf')[:1]
         return archive.attachment_id.raw if archive else False
 
+    def _fsc_display_pdf(self, fallback=None):
+        """PDF for preview / print / download: the active document version (stamped, with the
+        XML of that version) or the issued original; drafts get the DRAFT corner."""
+        self.ensure_one()
+        if self.state == 'posted':
+            self._fsc_sync_view_pdf()
+            if self.sudo().fsc_view_pdf_id:
+                return self.sudo().fsc_view_pdf_id.raw
+            original = self._fsc_original_pdf()
+            if original:
+                return self._fsc_stamped_pdf(original)
+        return self._fsc_stamped_pdf(fallback) if fallback else fallback
+
     def _fsc_stamped_pdf(self, pdf_bytes):
         self.ensure_one()
         kind = self._fsc_stamp_kind()
@@ -884,6 +941,25 @@ class AccountMove(models.Model):
         from ..tools.pdf_stamp import stamp_pdf
         lang = self.partner_id.lang or self.env.lang or 'en_US'
         return stamp_pdf(pdf_bytes, kind, lang)
+
+    @api.depends('partner_id')
+    def _compute_fs_payment_method(self):
+        for move in self:
+            if move.state != 'draft' and move.fs_payment_method:
+                continue
+            partner = move.partner_id.commercial_partner_id
+            move.fs_payment_method = partner.fsc_payment_method or 'transfer'
+            move.fs_sepa_mandate_ref = partner.fsc_sepa_mandate_ref or False
+
+    def _fsc_payment_means_code(self):
+        self.ensure_one()
+        return FSC_PAYMENT_MEANS_CODE.get(self.fs_payment_method or 'transfer')
+
+    def _fsc_debtor_iban(self):
+        """The member's IBAN for SEPA direct debit (BT-91)."""
+        self.ensure_one()
+        banks = self.partner_id.commercial_partner_id.bank_ids.filtered(lambda b: b.acc_type == 'iban')
+        return banks[:1].sanitized_acc_number or False
 
     @api.depends('fsc_archive_ids')
     def _compute_fsc_version_count(self):
@@ -905,13 +981,17 @@ class AccountMove(models.Model):
             move = move.sudo().with_context(fsc_system_write=True)
             kind = move._fsc_stamp_kind()
             kind = kind if kind in ('paid', 'cancelled') else False
-            versions = move.fsc_archive_ids.filtered(lambda a: a.kind == 'pdf')
+            all_rows = move.fsc_archive_ids
+            versions = all_rows.filtered(lambda a: a.kind == 'pdf')
             original_row = versions.filtered(lambda a: a.stamp == 'issued')[:1]
             original = original_row.attachment_id or move.invoice_pdf_report_id
             active_copy = versions.filtered(lambda a: a.stamp != 'issued' and a.state == 'active')
+            active_xml = all_rows.filtered(lambda a: a.kind == 'xml' and a.stamp != 'issued' and a.state == 'active')
             if kind and active_copy.filtered(lambda a: a.stamp == kind):
                 target = active_copy.filtered(lambda a: a.stamp == kind)[:1].attachment_id
             else:
+                if active_xml:
+                    active_xml.write({'state': 'superseded', 'superseded_at': fields.Datetime.now()})
                 if active_copy:
                     active_copy.write({'state': 'superseded', 'superseded_at': fields.Datetime.now()})
                     for row in active_copy:
@@ -923,9 +1003,15 @@ class AccountMove(models.Model):
                     lang = 'de' if (move.partner_id.lang or '').startswith('de') else 'en'
                     base = (original.name or move._get_invoice_report_filename()).rsplit('.pdf', 1)[0]
                     version = max(versions.mapped('version') or [1]) + 1
+                    pdf_raw = original.raw
+                    xml_rows = Archive.browse()
+                    if kind == 'paid':
+                        # as in the CRM: the paid version carries its own XML with prepaid amount = total
+                        # and amount due 0 (BT-113 / BT-115); the issued v1 XML stays unchanged
+                        pdf_raw, xml_rows = move._fsc_paid_xml_version(all_rows, pdf_raw, version, base)
                     target = Attachment.create({
                         'name': f'{base} ({labels[(kind, lang)]}) v{version}.pdf',
-                        'raw': move._fsc_stamped_pdf(original.raw),
+                        'raw': move._fsc_stamped_pdf(pdf_raw),
                         'mimetype': 'application/pdf',
                         'res_model': 'account.move',
                         'res_id': move.id,
@@ -938,7 +1024,8 @@ class AccountMove(models.Model):
                         'trigger': trigger or (_('Paid') if kind == 'paid' else _('Cancelled by %s', move.fsc_cancellation_id.name or '')),
                     })
                     move._fsc_log('version_created', reason=row.trigger,
-                                  new={'version': version, 'stamp': kind, 'file': target.name, 'sha256': row.sha256})
+                                  new={'version': version, 'stamp': kind, 'file': target.name, 'sha256': row.sha256,
+                                       'xml': {x.filename: x.sha256 for x in xml_rows}})
             if move.fsc_view_pdf_id != (target if target != original else Attachment) or \
                     (move.fsc_view_pdf_kind or False) != (kind or False) or \
                     (target and move.message_main_attachment_id != target):
@@ -947,6 +1034,45 @@ class AccountMove(models.Model):
                     'fsc_view_pdf_kind': kind or False,
                     'message_main_attachment_id': target.id or False,
                 })
+
+    def _fsc_paid_xml_version(self, all_rows, pdf_raw, version, base):
+        """Regenerate every e-invoice XML of v1 for the paid state, archive each as part of
+        `version` and put the CII XML into the PDF. Returns (pdf bytes, archive rows)."""
+        self.ensure_one()
+        from ..tools.pdf_stamp import replace_embedded_file
+        Archive = self.env['fsc.invoice.archive'].sudo()
+        rows = Archive.browse()
+        for issued_xml in all_rows.filtered(lambda a: a.kind == 'xml' and a.stamp == 'issued'):
+            is_cii = (issued_xml.filename or '').endswith('_factur-x.xml')
+            builder = self.env['account.edi.xml.cii'] if is_cii else \
+                self.partner_id.commercial_partner_id._get_edi_builder()
+            if builder is None or builder is False:   # (an empty model recordset is falsy but usable)
+                continue
+            try:
+                xml, errors = builder._export_invoice(self)
+            except Exception:  # noqa: BLE001
+                _logger.warning('GoBD: paid XML for %s could not be built', self.name, exc_info=True)
+                continue
+            if not xml or errors:
+                _logger.warning('GoBD: paid XML for %s not built: %s', self.name, errors)
+                continue
+            suffix = issued_xml.filename.rsplit('_', 1)[-1] if is_cii else (issued_xml.filename or 'xml').rsplit('.', 1)[0][-12:] + '.xml'
+            name = f'{base}_v{version}_paid_{suffix}' if is_cii else f'{base}_v{version}_paid.xml'
+            att = self.env['ir.attachment'].sudo().create({
+                'name': name, 'raw': xml, 'mimetype': 'application/xml',
+                'res_model': 'account.move', 'res_id': self.id, 'res_field': 'fsc_version_xml_file',
+            })
+            rows |= Archive.create({
+                'move_id': self.id, 'kind': 'xml', 'attachment_id': att.id,
+                'standard': issued_xml.standard, 'version': version, 'stamp': 'paid', 'state': 'active',
+                'trigger': _('Paid: prepaid amount = total, amount due 0 (BT-113 / BT-115)'),
+            })
+            if is_cii:
+                try:
+                    pdf_raw = replace_embedded_file(pdf_raw, 'factur-x.xml', xml)
+                except Exception:  # noqa: BLE001
+                    _logger.warning('GoBD: could not embed the paid XML into %s', self.name, exc_info=True)
+        return pdf_raw, rows
 
     def action_fsc_download_pdf(self):
         """Download the invoice PDF with its status stamp (PAID / CANCELLED / DRAFT)."""

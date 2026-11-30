@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 17.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-27 11:59+0000\n"
-"PO-Revision-Date: 2026-11-27 11:59+0000\n"
+"POT-Creation-Date: 2026-11-30 11:54+0000\n"
+"PO-Revision-Date: 2026-11-30 11:54+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
@@ -273,6 +273,12 @@ msgid "BIS3 DE (XRechnung)"
 msgstr ""
 
 #. module: finance_service_connector
+#: model:ir.model.fields.selection,name:finance_service_connector.selection__account_move__fs_payment_method__transfer
+#: model:ir.model.fields.selection,name:finance_service_connector.selection__res_partner__fsc_payment_method__transfer
+msgid "Bank transfer (SEPA)"
+msgstr ""
+
+#. module: finance_service_connector
 #: model:ir.model.fields,field_description:finance_service_connector.field_fsc_audit_event__old_value
 msgid "Before"
 msgstr ""
@@ -419,6 +425,18 @@ msgid "Cancelled by %s"
 msgstr ""
 
 #. module: finance_service_connector
+#: model:ir.model.fields.selection,name:finance_service_connector.selection__account_move__fs_payment_method__card
+#: model:ir.model.fields.selection,name:finance_service_connector.selection__res_partner__fsc_payment_method__card
+msgid "Card"
+msgstr ""
+
+#. module: finance_service_connector
+#: model:ir.model.fields.selection,name:finance_service_connector.selection__account_move__fs_payment_method__cash
+#: model:ir.model.fields.selection,name:finance_service_connector.selection__res_partner__fsc_payment_method__cash
+msgid "Cash"
+msgstr ""
+
+#. module: finance_service_connector
 #: model:ir.model.fields.selection,name:finance_service_connector.selection__fsc_legal_hold_wizard__action__retention
 msgid "Change retention"
 msgstr ""
@@ -467,6 +485,11 @@ msgstr ""
 #. module: finance_service_connector
 #: model:ir.model,name:finance_service_connector.model_res_config_settings
 msgid "Config Settings"
+msgstr ""
+
+#. module: finance_service_connector
+#: model:ir.model,name:finance_service_connector.model_res_partner
+msgid "Contact"
 msgstr ""
 
 #. module: finance_service_connector
@@ -578,6 +601,14 @@ msgstr ""
 #. module: finance_service_connector
 #: model:ir.model.fields,field_description:finance_service_connector.field_fsc_gobd_export__date_to
 msgid "Date To"
+msgstr ""
+
+#. module: finance_service_connector
+#: model:ir.model.fields,help:finance_service_connector.field_res_partner__fsc_payment_method
+#: model:ir.model.fields,help:finance_service_connector.field_res_users__fsc_payment_method
+msgid ""
+"Default for new invoices of this member. Written to the e-invoice as payment"
+" means (BT-81)."
 msgstr ""
 
 #. module: finance_service_connector
@@ -868,10 +899,24 @@ msgid "Fsc Version Pdf File"
 msgstr ""
 
 #. module: finance_service_connector
+#: model:ir.model.fields,field_description:finance_service_connector.field_account_bank_statement_line__fsc_version_xml_file
+#: model:ir.model.fields,field_description:finance_service_connector.field_account_move__fsc_version_xml_file
+#: model:ir.model.fields,field_description:finance_service_connector.field_account_payment__fsc_version_xml_file
+msgid "Fsc Version Xml File"
+msgstr ""
+
+#. module: finance_service_connector
 #: model:ir.model.fields,field_description:finance_service_connector.field_account_bank_statement_line__fsc_view_pdf_kind
 #: model:ir.model.fields,field_description:finance_service_connector.field_account_move__fsc_view_pdf_kind
 #: model:ir.model.fields,field_description:finance_service_connector.field_account_payment__fsc_view_pdf_kind
 msgid "Fsc View Pdf Kind"
+msgstr ""
+
+#. module: finance_service_connector
+#: model_terms:ir.ui.view,arch_db:finance_service_connector.res_config_settings_view_form_finance_service
+msgid ""
+"Gläubiger-Identifikationsnummer for members who pay by SEPA direct debit "
+"(e-invoice BT-90)."
 msgstr ""
 
 #. module: finance_service_connector
@@ -1030,6 +1075,16 @@ msgstr ""
 #. module: finance_service_connector
 #: model:ir.model.fields,field_description:finance_service_connector.field_fsc_legal_hold_wizard__hold_until
 msgid "Hold until (optional)"
+msgstr ""
+
+#. module: finance_service_connector
+#: model:ir.model.fields,help:finance_service_connector.field_account_bank_statement_line__fs_payment_method
+#: model:ir.model.fields,help:finance_service_connector.field_account_move__fs_payment_method
+#: model:ir.model.fields,help:finance_service_connector.field_account_payment__fs_payment_method
+msgid ""
+"How the member pays. Written to the e-invoice as payment means (BT-81): "
+"transfer 58, direct debit 59, card 48, cash 10; vouchers / credits have "
+"none."
 msgstr ""
 
 #. module: finance_service_connector
@@ -1313,6 +1368,19 @@ msgid "Lock issued invoices with hash"
 msgstr ""
 
 #. module: finance_service_connector
+#: model_terms:ir.ui.view,arch_db:finance_service_connector.view_move_form_finance_form
+msgid "Mandate reference"
+msgstr ""
+
+#. module: finance_service_connector
+#: model:ir.model.fields,help:finance_service_connector.field_res_partner__fsc_sepa_mandate_ref
+#: model:ir.model.fields,help:finance_service_connector.field_res_users__fsc_sepa_mandate_ref
+msgid ""
+"Mandate reference for SEPA direct debit (BT-89). The debited account is the "
+"member's bank account (BT-91)."
+msgstr ""
+
+#. module: finance_service_connector
 #: model:ir.model.fields.selection,name:finance_service_connector.selection__account_move__fs_invoice_type__manual
 msgid "Manual"
 msgstr ""
@@ -1363,6 +1431,14 @@ msgstr ""
 #: model:ir.model.fields,field_description:finance_service_connector.field_fsc_cancel_wizard__move_id
 #: model:ir.model.fields,field_description:finance_service_connector.field_fsc_legal_hold_wizard__move_id
 msgid "Move"
+msgstr ""
+
+#. module: finance_service_connector
+#: model:ir.model.fields,help:finance_service_connector.field_res_company__fsc_creditor_id
+#: model:ir.model.fields,help:finance_service_connector.field_res_config_settings__fsc_creditor_id
+msgid ""
+"Needed for invoices paid by SEPA direct debit (BT-90), e.g. "
+"DE98ZZZ09999999999."
 msgstr ""
 
 #. module: finance_service_connector
@@ -1467,6 +1543,13 @@ msgid "Paid on"
 msgstr ""
 
 #. module: finance_service_connector
+#. odoo-python
+#: code:addons/finance_service_connector/models/account_move.py:0
+#, python-format
+msgid "Paid: prepaid amount = total, amount due 0 (BT-113 / BT-115)"
+msgstr ""
+
+#. module: finance_service_connector
 #: model:ir.model,name:finance_service_connector.model_account_partial_reconcile
 msgid "Partial Reconcile"
 msgstr ""
@@ -1479,8 +1562,36 @@ msgid "Partially paid"
 msgstr ""
 
 #. module: finance_service_connector
+#: model_terms:ir.ui.view,arch_db:finance_service_connector.view_partner_form_inherit_fsc_payment
+msgid "Payment (e-invoice)"
+msgstr ""
+
+#. module: finance_service_connector
 #: model:ir.model.fields.selection,name:finance_service_connector.selection__fsc_audit_event__event_type__payment_linked
 msgid "Payment linked"
+msgstr ""
+
+#. module: finance_service_connector
+#: model:ir.model.fields,field_description:finance_service_connector.field_account_bank_statement_line__fs_payment_method
+#: model:ir.model.fields,field_description:finance_service_connector.field_account_move__fs_payment_method
+#: model:ir.model.fields,field_description:finance_service_connector.field_account_payment__fs_payment_method
+#: model:ir.model.fields,field_description:finance_service_connector.field_res_partner__fsc_payment_method
+#: model:ir.model.fields,field_description:finance_service_connector.field_res_users__fsc_payment_method
+msgid "Payment method"
+msgstr ""
+
+#. module: finance_service_connector
+#. odoo-python
+#: code:addons/finance_service_connector/models/account_move.py:0
+#, python-format
+msgid "Payment method: card."
+msgstr ""
+
+#. module: finance_service_connector
+#. odoo-python
+#: code:addons/finance_service_connector/models/account_move.py:0
+#, python-format
+msgid "Payment method: cash."
 msgstr ""
 
 #. module: finance_service_connector
@@ -1702,6 +1813,65 @@ msgid "Room booking"
 msgstr ""
 
 #. module: finance_service_connector
+#: model_terms:ir.ui.view,arch_db:finance_service_connector.res_config_settings_view_form_finance_service
+msgid "SEPA creditor ID"
+msgstr ""
+
+#. module: finance_service_connector
+#: model:ir.model.fields,field_description:finance_service_connector.field_res_company__fsc_creditor_id
+#: model:ir.model.fields,field_description:finance_service_connector.field_res_config_settings__fsc_creditor_id
+msgid "SEPA creditor ID (Gläubiger-ID)"
+msgstr ""
+
+#. module: finance_service_connector
+#: model:ir.model.fields.selection,name:finance_service_connector.selection__account_move__fs_payment_method__direct_debit
+#: model:ir.model.fields.selection,name:finance_service_connector.selection__res_partner__fsc_payment_method__direct_debit
+msgid "SEPA direct debit"
+msgstr ""
+
+#. module: finance_service_connector
+#. odoo-python
+#: code:addons/finance_service_connector/models/account_move.py:0
+#, python-format
+msgid ""
+"SEPA direct debit needs the mandate reference (BT-89): set it on the member "
+"or on this invoice."
+msgstr ""
+
+#. module: finance_service_connector
+#. odoo-python
+#: code:addons/finance_service_connector/models/account_move.py:0
+#, python-format
+msgid ""
+"SEPA direct debit needs the member's IBAN (BT-91): add a bank account on the"
+" member."
+msgstr ""
+
+#. module: finance_service_connector
+#. odoo-python
+#: code:addons/finance_service_connector/models/account_move.py:0
+#, python-format
+msgid ""
+"SEPA direct debit needs your creditor ID (Gläubiger-ID, BT-90): Settings → "
+"Invoicing → GoBD (Germany)."
+msgstr ""
+
+#. module: finance_service_connector
+#: model:ir.model.fields,field_description:finance_service_connector.field_res_partner__fsc_sepa_mandate_date
+#: model:ir.model.fields,field_description:finance_service_connector.field_res_users__fsc_sepa_mandate_date
+msgid "SEPA mandate date"
+msgstr ""
+
+#. module: finance_service_connector
+#: model:ir.model.fields,field_description:finance_service_connector.field_account_bank_statement_line__fs_sepa_mandate_ref
+#: model:ir.model.fields,field_description:finance_service_connector.field_account_move__fs_sepa_mandate_ref
+#: model:ir.model.fields,field_description:finance_service_connector.field_account_payment__fs_sepa_mandate_ref
+#: model:ir.model.fields,field_description:finance_service_connector.field_res_partner__fsc_sepa_mandate_ref
+#: model:ir.model.fields,field_description:finance_service_connector.field_res_users__fsc_sepa_mandate_ref
+msgid "SEPA mandate reference"
+msgstr ""
+
+#. module: finance_service_connector
 #: model:ir.model.fields,field_description:finance_service_connector.field_fsc_audit_event__hash
 #: model:ir.model.fields,field_description:finance_service_connector.field_fsc_invoice_archive__sha256
 msgid "SHA-256"
@@ -1734,6 +1904,13 @@ msgstr ""
 #. module: finance_service_connector
 #: model:ir.model.fields.selection,name:finance_service_connector.selection__fsc_legal_hold_wizard__action__set
 msgid "Set legal hold"
+msgstr ""
+
+#. module: finance_service_connector
+#. odoo-python
+#: code:addons/finance_service_connector/models/account_move.py:0
+#, python-format
+msgid "Settled with a voucher / credits."
 msgstr ""
 
 #. module: finance_service_connector
@@ -1866,6 +2043,16 @@ msgid ""
 "The EN 16931 e-invoice cannot be built:\n"
 "\n"
 "%s"
+msgstr ""
+
+#. module: finance_service_connector
+#. odoo-python
+#: code:addons/finance_service_connector/models/account_move.py:0
+#, python-format
+msgid ""
+"The amount of %(amount)s will be collected by SEPA direct debit from your "
+"account %(iban)s on or after %(date)s. Mandate reference: %(mandate)s · "
+"Creditor ID: %(creditor)s."
 msgstr ""
 
 #. module: finance_service_connector
@@ -2030,6 +2217,12 @@ msgid "Version type"
 msgstr ""
 
 #. module: finance_service_connector
+#: model:ir.model.fields.selection,name:finance_service_connector.selection__account_move__fs_payment_method__voucher
+#: model:ir.model.fields.selection,name:finance_service_connector.selection__res_partner__fsc_payment_method__voucher
+msgid "Voucher / credits"
+msgstr ""
+
+#. module: finance_service_connector
 #: model_terms:ir.ui.view,arch_db:finance_service_connector.view_fsc_legal_hold_wizard
 msgid "Why? e.g. tax audit 2027, pending lawsuit, ..."
 msgstr ""
@@ -2054,6 +2247,15 @@ msgstr ""
 #: model:ir.model.fields.selection,name:finance_service_connector.selection__fsc_invoice_archive__kind__xml
 #: model_terms:ir.ui.view,arch_db:finance_service_connector.view_fsc_invoice_archive_search
 msgid "XML"
+msgstr ""
+
+#. module: finance_service_connector
+#. odoo-python
+#: code:addons/finance_service_connector/models/account_move.py:0
+#, python-format
+msgid ""
+"XRechnung allows only bank transfer or SEPA direct debit as payment method "
+"(BR-DE-23 / BR-DE-24 / BR-DE-25)."
 msgstr ""
 
 #. module: finance_service_connector
@@ -2132,6 +2334,11 @@ msgstr ""
 #. module: finance_service_connector
 #: model_terms:ir.ui.view,arch_db:finance_service_connector.res_config_settings_view_form_finance_service
 msgid "e.g. 143/123/45678"
+msgstr ""
+
+#. module: finance_service_connector
+#: model_terms:ir.ui.view,arch_db:finance_service_connector.res_config_settings_view_form_finance_service
+msgid "e.g. DE98ZZZ09999999999"
 msgstr ""
 
 #. module: finance_service_connector

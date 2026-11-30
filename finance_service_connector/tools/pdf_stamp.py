@@ -8,7 +8,7 @@ import io
 import logging
 import os
 
-from odoo.tools.pdf import NameObject, OdooPdfFileReader, OdooPdfFileWriter
+from odoo.tools.pdf import DecodedStreamObject, DictionaryObject, NameObject, NumberObject, OdooPdfFileReader, OdooPdfFileWriter, createStringObject
 
 _logger = logging.getLogger(__name__)
 
@@ -98,6 +98,11 @@ def stamp_pdf(pdf_bytes, kind, lang='en'):
         box = first.mediaBox
         width, height = float(box.getWidth()), float(box.getHeight())
         overlay = OdooPdfFileReader(io.BytesIO(_overlay(kind, lang, width, height)), strict=False).getPage(0)
+        if kind != 'draft':
+            # the stamp is an image: drop reportlab's default Helvetica (an unembedded font breaks PDF/A)
+            res = overlay['/Resources'].getObject()
+            if '/Font' in res:
+                del res['/Font']
         getattr(first, 'merge_page', None) and first.merge_page(overlay) or first.mergePage(overlay)
         for key in ('/Contents', '/Resources'):
             node[NameObject(key)] = first[key]   # write the merged page back into the cloned document
@@ -107,3 +112,44 @@ def stamp_pdf(pdf_bytes, kind, lang='en'):
     except Exception:  # noqa: BLE001  never block a download because of the stamp
         _logger.warning('Could not stamp the invoice PDF (%s)', kind, exc_info=True)
         return pdf_bytes
+
+
+def replace_embedded_file(pdf_bytes, filename, data):
+    """Return a copy of pdf_bytes whose embedded file `filename` (e.g. factur-x.xml) has new content.
+    The file specification, its /AF relationship and the XMP metadata stay as they are."""
+    from datetime import datetime, timezone
+    reader = OdooPdfFileReader(io.BytesIO(pdf_bytes), strict=False)
+    writer = OdooPdfFileWriter()
+    writer.cloneReaderDocumentRoot(reader)
+    names_tree = writer._root_object['/Names'].getObject()['/EmbeddedFiles'].getObject()
+    names = names_tree['/Names']
+    replaced = False
+    for i in range(0, len(names) - 1, 2):
+        if str(names[i]) != filename:
+            continue
+        spec = names[i + 1].getObject()
+        ef = spec['/EF'].getObject()
+        old = ef['/F'].getObject()
+        params = DictionaryObject({
+            NameObject('/Size'): NumberObject(len(data)),
+            NameObject('/ModDate'): createStringObject(
+                datetime.now(timezone.utc).strftime("D:%Y%m%d%H%M%S+00'00'")),
+        })
+        stream = DecodedStreamObject()
+        stream.setData(data)
+        stream.update({
+            NameObject('/Type'): NameObject('/EmbeddedFile'),
+            NameObject('/Params'): params,
+        })
+        if '/Subtype' in old:
+            stream[NameObject('/Subtype')] = old['/Subtype']
+        ref = writer._addObject(stream)
+        ef[NameObject('/F')] = ref
+        if '/UF' in ef:
+            ef[NameObject('/UF')] = ref
+        replaced = True
+    if not replaced:
+        raise ValueError('%s is not embedded in the PDF' % filename)
+    out = io.BytesIO()
+    writer.write(out)
+    return out.getvalue()

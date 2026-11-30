@@ -18,9 +18,8 @@ class FscPortalAccount(PortalAccount):
                 return request.redirect('/my')
             if (invoice.state == 'posted' and invoice.fsc_is_gobd_document
                     and invoice.move_type in ('out_invoice', 'out_refund') and invoice._fsc_stamp_kind()):
-                original = invoice._fsc_original_pdf()
-                if original:
-                    content = invoice._fsc_stamped_pdf(original)
+                content = invoice._fsc_display_pdf()
+                if content:
                     headers = self._get_http_headers(invoice, 'pdf', content, download)
                     return request.make_response(content, list(headers.items()))
         return super().portal_my_invoice_detail(invoice_id, access_token=access_token, report_type=report_type,
@@ -38,11 +37,11 @@ class FscInvoicePdf(http.Controller):
             return request.not_found()
         move.check_access_rights('read')
         move.check_access_rule('read')
-        original = move._fsc_original_pdf()
-        if not original:
-            original = request.env['ir.actions.report'].with_context(fsc_no_stamp=True)._render_qweb_pdf(
+        content = move._fsc_display_pdf()
+        if not content:
+            rendered = request.env['ir.actions.report'].with_context(fsc_no_stamp=True)._render_qweb_pdf(
                 'account.account_invoices', move.ids)[0]
-        content = move._fsc_stamped_pdf(original)
+            content = move._fsc_stamped_pdf(rendered)
         filename = move._get_invoice_report_filename()
         disposition = 'attachment' if download else 'inline'
         return request.make_response(content, [
