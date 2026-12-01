@@ -19,6 +19,15 @@
                     <strong>Not ready to issue (GoBD / §14 UStG / EN 16931)</strong>
                     <field name="fsc_compliance_issues" nolabel="1" class="d-block mt-1" style="white-space: pre-line;"/>
                 </div>
+                <div class="alert alert-warning mb-0" role="alert" invisible="fsc_refund_state != 'due'">
+                    <strong>Please proceed with the refund.</strong>
+                    The member paid <field name="fsc_paid_amount" nolabel="1" class="d-inline fw-bold"/> and the invoice is
+                    cancelled: <field name="fsc_refund_amount" nolabel="1" class="d-inline fw-bold"/> must be refunded.
+                    Click <strong>Refund</strong> to record the payment back to the member.
+                </div>
+                <div class="alert alert-success mb-0" role="status" invisible="fsc_refund_state != 'done'">
+                    Refunded: <field name="fsc_refund_amount" nolabel="1" class="d-inline fw-bold"/> was paid back to the member.
+                </div>
                 <div class="alert alert-info mb-0" role="status"
                      invisible="not fsc_issued_at or not fsc_is_gobd_document">
                     Issued and locked (GoBD). To change it: "Cancel invoice" (Stornorechnung + new invoice) or "Credit Note".

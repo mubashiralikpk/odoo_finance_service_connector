@@ -186,6 +186,15 @@ class AccountMove(models.Model):
     fsc_cancellation_id = fields.Many2one(
         'account.move', string='Cancelled by', compute='_compute_fsc_status',
         help='The cancellation invoice (Stornorechnung) that cancelled this invoice.')
+    fsc_refund_state = fields.Selection([
+        ('none', 'No refund'),
+        ('due', 'Refund due'),
+        ('done', 'Refunded'),
+    ], string='Refund', compute='_compute_fsc_refund')
+    fsc_refund_amount = fields.Monetary(string='Refund amount', compute='_compute_fsc_refund',
+                                        currency_field='currency_id')
+    fsc_paid_amount = fields.Monetary(string='Paid by the member', compute='_compute_fsc_refund',
+                                      currency_field='currency_id')
     fsc_replaces_id = fields.Many2one(
         'account.move', string='Replaces', readonly=True, copy=False, index=True,
         help='The cancelled invoice this invoice replaces.')
@@ -326,6 +335,42 @@ class AccountMove(models.Model):
         }
         domain = expression.OR([domains[v] for v in values if v in domains]) or [('id', '=', 0)]
         return ['!'] + expression.normalize_domain(domain) if operator in ('!=', 'not in') else domain
+
+    def _fsc_payments_total(self):
+        """Money received from the member for this invoice (payments only, not Storno / credit notes)."""
+        self.ensure_one()
+        content = (self.sudo().invoice_payments_widget or {}).get('content') or []
+        return sum(p.get('amount', 0.0) for p in content if p.get('account_payment_id'))
+
+    @api.depends('payment_state', 'amount_residual', 'reversal_move_id.amount_residual',
+                 'reversal_move_id.payment_state', 'reversal_move_id.state')
+    def _compute_fsc_refund(self):
+        """A paid invoice that is cancelled with a Stornorechnung: the paid amount stays as credit
+        on the Storno and must be refunded to the member (like the CRM's refund prompt)."""
+        for move in self:
+            move.fsc_refund_state = 'none'
+            move.fsc_refund_amount = 0.0
+            move.fsc_paid_amount = move._fsc_payments_total() if move.move_type == 'out_invoice' and move.state == 'posted' else 0.0
+            storno = move.fsc_cancellation_id if move.move_type == 'out_invoice' else \
+                (move if move.fsc_status == 'storno' else self.env['account.move'])
+            if not storno or not move.fsc_is_gobd_document:
+                continue
+            open_credit = storno.amount_residual
+            refunded = storno._fsc_payments_total()
+            if not storno.currency_id.is_zero(open_credit):
+                move.fsc_refund_state = 'due'
+                move.fsc_refund_amount = open_credit
+            elif not storno.currency_id.is_zero(refunded):
+                move.fsc_refund_state = 'done'
+                move.fsc_refund_amount = refunded
+
+    def action_fsc_refund(self):
+        """Pay the money back: register the outgoing payment on the Stornorechnung."""
+        self.ensure_one()
+        storno = self.fsc_cancellation_id if self.move_type == 'out_invoice' else self
+        if not storno or storno.currency_id.is_zero(storno.amount_residual):
+            raise UserError(_('There is nothing left to refund.'))
+        return storno.action_register_payment()
 
     @api.depends('fsc_replaced_by_ids')
     def _compute_fsc_replacement_id(self):
@@ -605,6 +650,10 @@ class AccountMove(models.Model):
             lines.append(_('This document cancels invoice %(name)s dated %(date)s in full.',
                            name=original.name,
                            date=tools.format_date(self.env, original.invoice_date)))
+            paid = original._fsc_payments_total()
+            if paid:
+                lines.append(_('The amount of %(amount)s already paid will be refunded to you.',
+                               amount=tools.format_amount(self.env, paid, self.currency_id)))
         elif self.move_type == 'out_refund' and self.reversed_entry_id:
             original = self.reversed_entry_id
             lines.append(_('This document corrects invoice %(name)s dated %(date)s.',
@@ -910,6 +959,11 @@ class AccountMove(models.Model):
     # ─────────────────────────────────────────────────────────────────────────
     def _fsc_stamp_kind(self):
         self.ensure_one()
+        if self.fsc_status == 'storno':
+            # a Storno whose credit was paid back to the member gets the BEZAHLT stamp (as in the CRM)
+            if self.payment_state in ('paid', 'in_payment') and self._fsc_payments_total():
+                return 'paid'
+            return False
         return {'paid': 'paid', 'cancelled': 'cancelled', 'draft': 'draft'}.get(self.fsc_status)
 
     def _fsc_original_pdf(self):
@@ -1100,6 +1154,11 @@ class AccountMove(models.Model):
 
     def _invoice_paid_hook(self):
         result = super()._invoice_paid_hook()
+        for storno in self.filtered(lambda m: m.move_type == 'out_refund' and m.reversed_entry_id
+                                    and (m.fs_document_title or '') in CANCEL_TITLES and m._fsc_payments_total()):
+            storno.reversed_entry_id._fsc_log('refunded', new={
+                'storno': storno.name, 'amount': storno._fsc_payments_total(),
+                'payments': storno._get_reconciled_payments().mapped('name')})
         for move in self.filtered('fsc_issued_at'):
             move._fsc_log('payment_linked', new={
                 'payment_state': move.payment_state, 'amount_residual': move.amount_residual})

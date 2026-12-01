@@ -156,9 +156,14 @@
                     <strong>cancellation invoice (Stornorechnung)</strong> for the full amount, which is issued,
                     archived and linked to it. The invoice then shows the status <strong>Cancelled</strong>.
                 </p>
+                <p class="alert alert-warning" role="alert" invisible="not paid_amount">
+                    This invoice is already paid. After the cancellation the paid amount is a credit of the member:
+                    use <strong>Refund</strong> on the invoice to pay it back.
+                </p>
                 <group>
                     <field name="move_id"/>
                     <field name="amount_total"/>
+                    <field name="paid_amount" invisible="not paid_amount"/>
                     <field name="currency_id" invisible="1"/>
                     <field name="date"/>
                     <field name="reason" placeholder="Why? e.g. wrong member, duplicate invoice, event cancelled ..."/>

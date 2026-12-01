@@ -3,8 +3,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 17.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-30 11:54+0000\n"
-"PO-Revision-Date: 2026-11-30 11:54+0000\n"
+"POT-Creation-Date: 2026-12-01 12:26+0000\n"
+"PO-Revision-Date: 2026-12-01 12:26+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "Language: de\n"
@@ -12,17 +12,6 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: \n"
-
-#. module: finance_service_connector
-#. odoo-python
-#: code:addons/finance_service_connector/wizard/fsc_cancel_wizard.py:0
-#, python-format
-msgid ""
-"%s already has payments. Refund the payment first, or issue a credit note "
-"for the amount to correct."
-msgstr ""
-"%s hat bereits Zahlungen. Erstatten Sie zuerst die Zahlung oder stellen Sie "
-"eine Rechnungskorrektur über den zu korrigierenden Betrag aus."
 
 #. module: finance_service_connector
 #. odoo-python
@@ -76,6 +65,15 @@ msgstr "<strong>Mitgliedsnummer:</strong><br/>"
 #: model_terms:ir.ui.view,arch_db:finance_service_connector.view_move_form_finance_form
 msgid "<strong>Not ready to issue (GoBD / §14 UStG / EN 16931)</strong>"
 msgstr "<strong>Noch nicht ausstellbar (GoBD / §14 UStG / EN 16931)</strong>"
+
+#. module: finance_service_connector
+#: model_terms:ir.ui.view,arch_db:finance_service_connector.view_move_form_finance_form
+msgid ""
+"<strong>Please proceed with the refund.</strong>\n"
+"                    The member paid"
+msgstr ""
+"<strong>Bitte fahren Sie mit der Rückerstattung fort.</strong>\n"
+"                    Das Mitglied hat"
 
 #. module: finance_service_connector
 #. odoo-python
@@ -161,6 +159,11 @@ msgstr ""
 "Nach dem Storno wird ein neuer Rechnungsentwurf mit demselben Mitglied, "
 "derselben Adresse und denselben Artikeln angelegt. Korrigieren Sie, was "
 "falsch ist, und stellen Sie ihn dann aus und versenden Sie ihn."
+
+#. module: finance_service_connector
+#: model:ir.model.fields,field_description:finance_service_connector.field_fsc_cancel_wizard__paid_amount
+msgid "Already paid"
+msgstr "Bereits bezahlt"
 
 #. module: finance_service_connector
 #. odoo-python
@@ -1531,6 +1534,11 @@ msgid "Net total"
 msgstr "Netto gesamt"
 
 #. module: finance_service_connector
+#: model:ir.model.fields.selection,name:finance_service_connector.selection__account_move__fsc_refund_state__none
+msgid "No refund"
+msgstr "Keine Erstattung"
+
+#. module: finance_service_connector
 #: model:ir.model.fields.selection,name:finance_service_connector.selection__account_move__fsc_archive_state__none
 msgid "Not issued"
 msgstr "Nicht ausgestellt"
@@ -1619,6 +1627,18 @@ msgid "Paid (BEZAHLT)"
 msgstr "Bezahlt (BEZAHLT)"
 
 #. module: finance_service_connector
+#: model:ir.model.fields.selection,name:finance_service_connector.selection__fsc_audit_event__event_type__refunded
+msgid "Paid amount refunded"
+msgstr "Gezahlter Betrag erstattet"
+
+#. module: finance_service_connector
+#: model:ir.model.fields,field_description:finance_service_connector.field_account_bank_statement_line__fsc_paid_amount
+#: model:ir.model.fields,field_description:finance_service_connector.field_account_move__fsc_paid_amount
+#: model:ir.model.fields,field_description:finance_service_connector.field_account_payment__fsc_paid_amount
+msgid "Paid by the member"
+msgstr "Vom Mitglied bezahlt"
+
+#. module: finance_service_connector
 #: model_terms:ir.ui.view,arch_db:finance_service_connector.report_invoice_document_fsc
 msgid "Paid on"
 msgstr "Bezahlt am"
@@ -1643,6 +1663,13 @@ msgstr "Teilausgleich"
 #: model_terms:ir.ui.view,arch_db:finance_service_connector.view_move_form_finance_form
 msgid "Partially paid"
 msgstr "Teilweise bezahlt"
+
+#. module: finance_service_connector
+#: model_terms:ir.ui.view,arch_db:finance_service_connector.view_move_form_inherit_fsc_gobd
+msgid ""
+"Pay the amount back to the member (outgoing payment on the Stornorechnung)"
+msgstr ""
+"Betrag an das Mitglied zurückzahlen (Auszahlung auf die Stornorechnung)"
 
 #. module: finance_service_connector
 #: model_terms:ir.ui.view,arch_db:finance_service_connector.view_partner_form_inherit_fsc_payment
@@ -1789,6 +1816,36 @@ msgstr "Ausgeglichen mit %s"
 #, python-format
 msgid "Reconciliation removed: %s"
 msgstr "Ausgleich aufgehoben: %s"
+
+#. module: finance_service_connector
+#: model:ir.model.fields,field_description:finance_service_connector.field_account_bank_statement_line__fsc_refund_state
+#: model:ir.model.fields,field_description:finance_service_connector.field_account_move__fsc_refund_state
+#: model:ir.model.fields,field_description:finance_service_connector.field_account_payment__fsc_refund_state
+#: model_terms:ir.ui.view,arch_db:finance_service_connector.view_move_form_inherit_fsc_gobd
+msgid "Refund"
+msgstr "Rückerstattung"
+
+#. module: finance_service_connector
+#: model:ir.model.fields,field_description:finance_service_connector.field_account_bank_statement_line__fsc_refund_amount
+#: model:ir.model.fields,field_description:finance_service_connector.field_account_move__fsc_refund_amount
+#: model:ir.model.fields,field_description:finance_service_connector.field_account_payment__fsc_refund_amount
+msgid "Refund amount"
+msgstr "Erstattungsbetrag"
+
+#. module: finance_service_connector
+#: model:ir.model.fields.selection,name:finance_service_connector.selection__account_move__fsc_refund_state__due
+msgid "Refund due"
+msgstr "Erstattung offen"
+
+#. module: finance_service_connector
+#: model:ir.model.fields.selection,name:finance_service_connector.selection__account_move__fsc_refund_state__done
+msgid "Refunded"
+msgstr "Erstattet"
+
+#. module: finance_service_connector
+#: model_terms:ir.ui.view,arch_db:finance_service_connector.view_move_form_finance_form
+msgid "Refunded:"
+msgstr "Erstattet:"
 
 #. module: finance_service_connector
 #: model:ir.model.fields.selection,name:finance_service_connector.selection__fsc_legal_hold_wizard__action__release
@@ -2166,6 +2223,13 @@ msgstr ""
 #. odoo-python
 #: code:addons/finance_service_connector/models/account_move.py:0
 #, python-format
+msgid "The amount of %(amount)s already paid will be refunded to you."
+msgstr "Der bereits gezahlte Betrag von %(amount)s wird Ihnen erstattet."
+
+#. module: finance_service_connector
+#. odoo-python
+#: code:addons/finance_service_connector/models/account_move.py:0
+#, python-format
 msgid ""
 "The amount of %(amount)s will be collected by SEPA direct debit from your "
 "account %(iban)s on or after %(date)s. Mandate reference: %(mandate)s · "
@@ -2240,6 +2304,13 @@ msgstr "Das Startdatum liegt nach dem Enddatum."
 #. odoo-python
 #: code:addons/finance_service_connector/models/account_move.py:0
 #, python-format
+msgid "There is nothing left to refund."
+msgstr "Es ist nichts mehr zu erstatten."
+
+#. module: finance_service_connector
+#. odoo-python
+#: code:addons/finance_service_connector/models/account_move.py:0
+#, python-format
 msgid "This document cancels invoice %(name)s dated %(date)s in full."
 msgstr ""
 "Dieses Dokument storniert die Rechnung %(name)s vom %(date)s vollständig."
@@ -2270,6 +2341,15 @@ msgstr ""
 #, python-format
 msgid "This invoice has no legal hold."
 msgstr "Diese Rechnung hat keine Aufbewahrungssperre."
+
+#. module: finance_service_connector
+#: model_terms:ir.ui.view,arch_db:finance_service_connector.view_fsc_cancel_wizard
+msgid ""
+"This invoice is already paid. After the cancellation the paid amount is a credit of the member:\n"
+"                    use <strong>Refund</strong> on the invoice to pay it back."
+msgstr ""
+"Diese Rechnung ist bereits bezahlt. Nach dem Storno ist der gezahlte Betrag ein Guthaben des Mitglieds:\n"
+"                    zahlen Sie ihn mit <strong>Rückerstattung</strong> in der Rechnung zurück."
 
 #. module: finance_service_connector
 #. odoo-python
@@ -2478,6 +2558,15 @@ msgstr ""
 "Protokoll."
 
 #. module: finance_service_connector
+#: model_terms:ir.ui.view,arch_db:finance_service_connector.view_move_form_finance_form
+msgid ""
+"and the invoice is\n"
+"                    cancelled:"
+msgstr ""
+"bezahlt und die Rechnung ist\n"
+"                    storniert:"
+
+#. module: finance_service_connector
 #. odoo-python
 #: code:addons/finance_service_connector/models/account_move.py:0
 #, python-format
@@ -2500,6 +2589,15 @@ msgid "e.g. Steuerfreie innergemeinschaftliche Lieferung (§ 4 Nr. 1b UStG)"
 msgstr "z. B. Steuerfreie innergemeinschaftliche Lieferung (§ 4 Nr. 1b UStG)"
 
 #. module: finance_service_connector
+#: model_terms:ir.ui.view,arch_db:finance_service_connector.view_move_form_finance_form
+msgid ""
+"must be refunded.\n"
+"                    Click <strong>Refund</strong> to record the payment back to the member."
+msgstr ""
+"müssen erstattet werden.\n"
+"                    Klicken Sie auf <strong>Rückerstattung</strong>, um die Auszahlung an das Mitglied zu buchen."
+
+#. module: finance_service_connector
 #: model_terms:ir.ui.view,arch_db:finance_service_connector.report_invoice_document_fsc
 msgid "on"
 msgstr "am"
@@ -2517,6 +2615,11 @@ msgstr "PLZ"
 #, python-format
 msgid "street"
 msgstr "Straße"
+
+#. module: finance_service_connector
+#: model_terms:ir.ui.view,arch_db:finance_service_connector.view_move_form_finance_form
+msgid "was paid back to the member."
+msgstr "wurde an das Mitglied zurückgezahlt."
 
 #. module: finance_service_connector
 #: model_terms:ir.ui.view,arch_db:finance_service_connector.res_config_settings_view_form_finance_service

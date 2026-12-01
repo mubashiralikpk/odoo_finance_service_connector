@@ -15,6 +15,7 @@ EVENT_TYPES = [
     ('archive_failed', 'Archiving failed'),
     ('correction', 'Corrected by credit note'),
     ('cancelled', 'Cancelled (Storno)'),
+    ('refunded', 'Paid amount refunded'),
     ('version_created', 'Document version created'),
     ('version_superseded', 'Document version superseded'),
     ('payment_linked', 'Payment linked'),
