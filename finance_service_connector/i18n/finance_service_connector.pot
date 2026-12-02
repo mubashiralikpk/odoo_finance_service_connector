@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 17.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-02 07:41+0000\n"
-"PO-Revision-Date: 2026-12-02 07:41+0000\n"
+"POT-Creation-Date: 2026-12-02 08:08+0000\n"
+"PO-Revision-Date: 2026-12-02 08:08+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
@@ -30,8 +30,31 @@ msgid "%s is already cancelled."
 msgstr ""
 
 #. module: finance_service_connector
+#. odoo-python
+#: code:addons/finance_service_connector/models/account_move.py:0
+#, python-format
+msgid ""
+"%s is already in the archive of deleted drafts. Use \"Restore\" to bring it "
+"back."
+msgstr ""
+
+#. module: finance_service_connector
+#. odoo-python
+#: code:addons/finance_service_connector/models/account_move.py:0
+#, python-format
+msgid "%s was deleted (archived). Restore it before confirming it."
+msgstr ""
+
+#. module: finance_service_connector
 #: model_terms:ir.ui.view,arch_db:finance_service_connector.view_move_form_finance_form
 msgid "(cancelled)"
+msgstr ""
+
+#. module: finance_service_connector
+#: model_terms:ir.ui.view,arch_db:finance_service_connector.view_move_form_finance_form
+msgid ""
+".\n"
+"                    Drafts are never destroyed: click <strong>Restore</strong> to bring it back to the invoice list."
 msgstr ""
 
 #. module: finance_service_connector
@@ -68,6 +91,13 @@ msgstr ""
 #. module: finance_service_connector
 #: model_terms:ir.ui.view,arch_db:finance_service_connector.report_invoice_document_fsc
 msgid "<strong>Credit Note Date:</strong>"
+msgstr ""
+
+#. module: finance_service_connector
+#: model_terms:ir.ui.view,arch_db:finance_service_connector.view_move_form_finance_form
+msgid ""
+"<strong>Deleted draft (archived).</strong>\n"
+"                    Deleted on"
 msgstr ""
 
 #. module: finance_service_connector
@@ -134,6 +164,9 @@ msgid "Action"
 msgstr ""
 
 #. module: finance_service_connector
+#: model:ir.model.fields,field_description:finance_service_connector.field_account_bank_statement_line__active
+#: model:ir.model.fields,field_description:finance_service_connector.field_account_move__active
+#: model:ir.model.fields,field_description:finance_service_connector.field_account_payment__active
 #: model:ir.model.fields.selection,name:finance_service_connector.selection__fsc_invoice_archive__state__active
 #: model_terms:ir.ui.view,arch_db:finance_service_connector.view_fsc_invoice_archive_search
 msgid "Active"
@@ -323,6 +356,11 @@ msgstr ""
 #: model:ir.model.fields.selection,name:finance_service_connector.selection__account_move__fsc_retention_class__ao_147_books
 #: model:ir.model.fields.selection,name:finance_service_connector.selection__fsc_legal_hold_wizard__retention_class__ao_147_books
 msgid "Books / annual accounts (§147 AO) - 10 years"
+msgstr ""
+
+#. module: finance_service_connector
+#: model_terms:ir.ui.view,arch_db:finance_service_connector.view_move_form_inherit_fsc_gobd
+msgid "Bring this deleted draft back to the invoice list"
 msgstr ""
 
 #. module: finance_service_connector
@@ -670,11 +708,54 @@ msgid ""
 msgstr ""
 
 #. module: finance_service_connector
+#. odoo-javascript
+#: code:addons/finance_service_connector/static/src/js/delete_dialog.js:0
+#, python-format
+msgid "Delete draft"
+msgstr ""
+
+#. module: finance_service_connector
+#. odoo-javascript
+#: code:addons/finance_service_connector/static/src/js/delete_dialog.js:0
+#, python-format
+msgid "Delete draft invoice?"
+msgstr ""
+
+#. module: finance_service_connector
 #. odoo-python
 #: code:addons/finance_service_connector/models/account_move.py:0
 #: model:ir.model.fields.selection,name:finance_service_connector.selection__fsc_audit_event__event_type__hard_delete_blocked
 #, python-format
 msgid "Delete refused"
+msgstr ""
+
+#. module: finance_service_connector
+#: model_terms:ir.ui.view,arch_db:finance_service_connector.view_move_form_finance_form
+msgid "Deleted"
+msgstr ""
+
+#. module: finance_service_connector
+#: model:ir.model.fields,field_description:finance_service_connector.field_account_bank_statement_line__fsc_deleted_at
+#: model:ir.model.fields,field_description:finance_service_connector.field_account_move__fsc_deleted_at
+#: model:ir.model.fields,field_description:finance_service_connector.field_account_payment__fsc_deleted_at
+msgid "Deleted at"
+msgstr ""
+
+#. module: finance_service_connector
+#: model:ir.model.fields,field_description:finance_service_connector.field_account_bank_statement_line__fsc_deleted_by_id
+#: model:ir.model.fields,field_description:finance_service_connector.field_account_move__fsc_deleted_by_id
+#: model:ir.model.fields,field_description:finance_service_connector.field_account_payment__fsc_deleted_by_id
+msgid "Deleted by"
+msgstr ""
+
+#. module: finance_service_connector
+#: model:ir.model.fields.selection,name:finance_service_connector.selection__account_move__fsc_status__archived
+msgid "Deleted draft (archived)"
+msgstr ""
+
+#. module: finance_service_connector
+#: model_terms:ir.ui.view,arch_db:finance_service_connector.view_account_invoice_filter_inherit_fsc
+msgid "Deleted drafts (archive)"
 msgstr ""
 
 #. module: finance_service_connector
@@ -794,6 +875,23 @@ msgstr ""
 #. module: finance_service_connector
 #: model:ir.model.fields.selection,name:finance_service_connector.selection__account_move__fsc_status__draft
 msgid "Draft"
+msgstr ""
+
+#. module: finance_service_connector
+#. odoo-python
+#: code:addons/finance_service_connector/models/account_move.py:0
+#, python-format
+msgid "Draft %(id)s (%(member)s)"
+msgstr ""
+
+#. module: finance_service_connector
+#: model:ir.model.fields.selection,name:finance_service_connector.selection__fsc_audit_event__event_type__draft_archived
+msgid "Draft deleted (archived)"
+msgstr ""
+
+#. module: finance_service_connector
+#: model:ir.model.fields.selection,name:finance_service_connector.selection__fsc_audit_event__event_type__draft_restored
+msgid "Draft restored"
 msgstr ""
 
 #. module: finance_service_connector
@@ -1136,6 +1234,15 @@ msgstr ""
 
 #. module: finance_service_connector
 #. odoo-python
+#: code:addons/finance_service_connector/models/ir_attachment.py:0
+#, python-format
+msgid ""
+"GoBD: invoice PDF / XML files of an issued invoice, including the copies "
+"sent to the member, are kept for the retention period and cannot be deleted."
+msgstr ""
+
+#. module: finance_service_connector
+#. odoo-python
 #: code:addons/finance_service_connector/models/account_move.py:0
 #, python-format
 msgid ""
@@ -1365,6 +1472,13 @@ msgid "Journal Item"
 msgstr ""
 
 #. module: finance_service_connector
+#. odoo-javascript
+#: code:addons/finance_service_connector/static/src/js/delete_dialog.js:0
+#, python-format
+msgid "Keep it"
+msgstr ""
+
+#. module: finance_service_connector
 #: model:ir.model.fields,field_description:finance_service_connector.field_fsc_invoice_archive__kind
 msgid "Kind"
 msgstr ""
@@ -1485,6 +1599,13 @@ msgid "Line %s"
 msgstr ""
 
 #. module: finance_service_connector
+#. odoo-python
+#: code:addons/finance_service_connector/models/fsc_audit_event.py:0
+#, python-format
+msgid "Lines"
+msgstr ""
+
+#. module: finance_service_connector
 #: model_terms:ir.ui.view,arch_db:finance_service_connector.res_config_settings_view_form_finance_service
 msgid "Lock issued invoices with hash"
 msgstr ""
@@ -1509,6 +1630,7 @@ msgstr ""
 
 #. module: finance_service_connector
 #. odoo-python
+#: code:addons/finance_service_connector/models/fsc_audit_event.py:0
 #: code:addons/finance_service_connector/models/fsc_audit_event.py:0
 #: model_terms:ir.ui.view,arch_db:finance_service_connector.view_move_form_finance_form
 #, python-format
@@ -1599,6 +1721,16 @@ msgstr ""
 msgid ""
 "Odoo's inalterability hash on customer invoice journals + audit trail. "
 "Cannot be switched off once entries are hashed."
+msgstr ""
+
+#. module: finance_service_connector
+#. odoo-python
+#: code:addons/finance_service_connector/models/account_move.py:0
+#, python-format
+msgid ""
+"Only draft customer invoices that were never issued can be deleted "
+"(archived) or restored. Issued invoices are cancelled with \"Cancel "
+"invoice\": %s"
 msgstr ""
 
 #. module: finance_service_connector
@@ -2004,6 +2136,11 @@ msgid "Reset to draft refused"
 msgstr ""
 
 #. module: finance_service_connector
+#: model_terms:ir.ui.view,arch_db:finance_service_connector.view_move_form_inherit_fsc_gobd
+msgid "Restore"
+msgstr ""
+
+#. module: finance_service_connector
 #. odoo-python
 #: code:addons/finance_service_connector/models/fsc_audit_event.py:0
 #: model:ir.model.fields,field_description:finance_service_connector.field_account_bank_statement_line__fsc_retention_until
@@ -2355,6 +2492,17 @@ msgid "The cancelled invoice this invoice replaces."
 msgstr ""
 
 #. module: finance_service_connector
+#. odoo-javascript
+#: code:addons/finance_service_connector/static/src/js/delete_dialog.js:0
+#, python-format
+msgid ""
+"The draft is not destroyed: it is moved to the archive of deleted drafts "
+"(filter \"Deleted drafts\") and can be restored there. The deletion is "
+"recorded in the GoBD audit log. Issued invoices can never be deleted; cancel"
+" them with \"Cancel invoice\"."
+msgstr ""
+
+#. module: finance_service_connector
 #. odoo-python
 #: code:addons/finance_service_connector/models/res_company.py:0
 #, python-format
@@ -2648,6 +2796,11 @@ msgstr ""
 msgid ""
 "and the invoice is\n"
 "                    cancelled:"
+msgstr ""
+
+#. module: finance_service_connector
+#: model_terms:ir.ui.view,arch_db:finance_service_connector.view_move_form_finance_form
+msgid "by"
 msgstr ""
 
 #. module: finance_service_connector

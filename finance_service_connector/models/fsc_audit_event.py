@@ -21,6 +21,8 @@ EVENT_TYPES = [
     ('version_superseded', 'Document version superseded'),
     ('sent', 'Sent to the member'),
     ('replaced', 'Replaced by a new invoice'),
+    ('draft_archived', 'Draft deleted (archived)'),
+    ('draft_restored', 'Draft restored'),
     ('payment_linked', 'Payment / credit linked'),
     ('payment_unlinked', 'Payment / credit unlinked'),
     ('legal_hold_set', 'Legal hold set'),
@@ -64,8 +66,9 @@ class FscAuditEvent(models.Model):
         'file': _lt('File'), 'channel': _lt('Channel'), 'recipients': _lt('Recipients'), 'files': _lt('Files'),
         'retention_until': _lt('Retain until'), 'legal_hold': _lt('Legal hold'), 'documents': _lt('Documents'),
         'failed': _lt('Failed'), 'status': _lt('Status'), 'name': _lt('Number'), 'partner': _lt('Member'),
+        'member': _lt('Member'), 'lines': _lt('Lines'),
     }
-    _DETAIL_KEYS = ('cancellation', 'replacement', 'storno', 'credit_note', 'channel', 'recipients', 'files',
+    _DETAIL_KEYS = ('member', 'lines', 'cancellation', 'replacement', 'storno', 'credit_note', 'channel', 'recipients', 'files',
                     'with', 'amount', 'amount_total', 'paid_before', 'status_before', 'payments', 'payment_state',
                     'amount_residual', 'version', 'stamp', 'file', 'status', 'legal_hold', 'retention_until',
                     'documents', 'failed')
@@ -84,7 +87,11 @@ class FscAuditEvent(models.Model):
             value = data.get(key)
             if value in (None, '', [], {}):
                 continue
-            if isinstance(value, dict):
+            if key == 'lines' and isinstance(value, list):
+                value = '; '.join('%s × %s%s' % (l.get('quantity'), l.get('description'),
+                                                  ' (-%s %%)' % l['discount'] if l.get('discount') else '')
+                                  for l in value if isinstance(l, dict))
+            elif isinstance(value, dict):
                 value = ', '.join(value)
             elif isinstance(value, float):
                 value = '%.2f' % value

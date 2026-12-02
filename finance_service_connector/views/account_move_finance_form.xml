@@ -28,6 +28,12 @@
                 <div class="alert alert-success mb-0" role="status" invisible="fsc_refund_state != 'done'">
                     Refunded: <field name="fsc_refund_amount" nolabel="1" class="d-inline fw-bold"/> was paid back to the member.
                 </div>
+                <div class="alert alert-secondary mb-0" role="status" invisible="fsc_status != 'archived'">
+                    <strong>Deleted draft (archived).</strong>
+                    Deleted on <field name="fsc_deleted_at" nolabel="1" class="d-inline fw-bold"/> by
+                    <field name="fsc_deleted_by_id" nolabel="1" class="d-inline fw-bold" readonly="1"/>.
+                    Drafts are never destroyed: click <strong>Restore</strong> to bring it back to the invoice list.
+                </div>
                 <div class="alert alert-info mb-0" role="status"
                      invisible="not fsc_issued_at or not fsc_is_gobd_document">
                     <span invisible="fsc_status in ('cancelled', 'storno')">Issued and locked (GoBD). To change it: "Cancel invoice" (Stornorechnung + new invoice) or "Credit Note" (partial correction).</span>
@@ -60,6 +66,8 @@
                         invisible="not fsc_is_gobd_document or fsc_status != 'overdue'"/>
                 <widget name="web_ribbon" title="Cancelled" bg_color="text-bg-danger"
                         invisible="not fsc_is_gobd_document or fsc_status != 'cancelled'"/>
+                <widget name="web_ribbon" title="Deleted" bg_color="text-bg-secondary"
+                        invisible="not fsc_is_gobd_document or fsc_status != 'archived'"/>
                 <widget name="web_ribbon" title="Storno" bg_color="text-bg-secondary"
                         invisible="not fsc_is_gobd_document or fsc_status != 'storno'"/>
             </xpath>
@@ -68,7 +76,7 @@
             <xpath expr="//div[hasclass('oe_title')]" position="before">
                 <div class="mb-2" invisible="move_type not in ('out_invoice', 'out_refund')">
                     <field name="fsc_status" widget="badge" nolabel="1"
-                           decoration-muted="fsc_status == 'draft'"
+                           decoration-muted="fsc_status in ('draft', 'archived')"
                            decoration-info="fsc_status in ('open', 'sent')"
                            decoration-warning="fsc_status == 'partial'"
                            decoration-danger="fsc_status in ('overdue', 'cancelled')"

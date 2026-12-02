@@ -92,6 +92,7 @@ FSC_STATUS = [
     ('paid', 'Paid'),
     ('cancelled', 'Cancelled'),
     ('storno', 'Cancellation invoice'),
+    ('archived', 'Deleted draft (archived)'),
 ]
 
 # Content that is printed on the invoice / written to the XML. Locked once issued.
@@ -153,6 +154,12 @@ class AccountMove(models.Model):
     fs_rcpt_member_number = fields.Char(
         string='Member number', compute='_compute_fs_recipient',
         store=True, readonly=False, precompute=True)
+
+    # Deleted drafts are archived, never destroyed (as in the Pitstop CRM): hidden from the lists,
+    # visible with the "Deleted drafts" filter and restorable.
+    active = fields.Boolean(default=True, copy=False)
+    fsc_deleted_at = fields.Datetime(string='Deleted at', readonly=True, copy=False)
+    fsc_deleted_by_id = fields.Many2one('res.users', string='Deleted by', readonly=True, copy=False)
 
     # ── GoBD state ────────────────────────────────────────────────────────────
     fsc_is_gobd_document = fields.Boolean(compute='_compute_fsc_is_gobd_document')
@@ -288,14 +295,16 @@ class AccountMove(models.Model):
             move.fsc_compliance_issues = '\n'.join(f'• {msg}' for msg in issues) or False
 
     @api.depends('state', 'payment_state', 'is_move_sent', 'invoice_date_due', 'move_type', 'fs_document_title',
-                 'reversal_move_id.state', 'reversal_move_id.fs_document_title')
+                 'reversal_move_id.state', 'reversal_move_id.fs_document_title', 'active')
     def _compute_fsc_status(self):
         today = fields.Date.context_today(self)
         for move in self:
             cancellation = move.reversal_move_id.filtered(
                 lambda r: r.state == 'posted' and (r.fs_document_title or '') in CANCEL_TITLES)[:1]
             move.fsc_cancellation_id = cancellation
-            if (move.move_type == 'out_refund' and move.state == 'posted'
+            if not move.active and move.state != 'posted':
+                move.fsc_status = 'archived'
+            elif (move.move_type == 'out_refund' and move.state == 'posted'
                     and (move.fs_document_title or '') in CANCEL_TITLES):
                 move.fsc_status = 'storno'
             elif move.state == 'cancel' or move.payment_state == 'reversed' or cancellation:
@@ -333,9 +342,11 @@ class AccountMove(models.Model):
         not_overdue = ['|', '|', ('move_type', '!=', 'out_invoice'), ('invoice_date_due', '=', False),
                        ('invoice_date_due', '>=', today)]
         domains = {
-            'draft': [('state', '=', 'draft')],
+            'archived': [('active', '=', False), ('state', '!=', 'posted')],
+            'draft': [('state', '=', 'draft'), ('active', '=', True)],
             'storno': storno,
-            'cancelled': expression.AND([cancelled, ['!'] + expression.normalize_domain(storno)]),
+            'cancelled': expression.AND([cancelled, ['!'] + expression.normalize_domain(storno),
+                                         ['|', ('active', '=', True), ('state', '=', 'posted')]]),
             'paid': posted + [('payment_state', 'in', ('paid', 'in_payment'))],
             'overdue': posted + overdue,
             'partial': posted + [('payment_state', '=', 'partial')] + not_overdue,
@@ -751,6 +762,10 @@ class AccountMove(models.Model):
     # 2. Saving: issue, archive, immutability
     # ─────────────────────────────────────────────────────────────────────────
     def _post(self, soft=True):
+        deleted = self.filtered(lambda m: not m.active)
+        if deleted:
+            raise UserError(_('%s was deleted (archived). Restore it before confirming it.',
+                              ', '.join(deleted.mapped(lambda m: m._fsc_draft_label()))))
         gobd = self.filtered(lambda m: m.fsc_is_gobd_document and m.state == 'draft')
         gobd._fsc_assert_ready_to_issue()
         for move in gobd:
@@ -868,6 +883,11 @@ class AccountMove(models.Model):
         return None
 
     def write(self, vals):
+        archive_change = None
+        if 'active' in vals:
+            changing = self.filtered(lambda m: m.active != bool(vals['active']))
+            self._fsc_archive_write(vals)
+            archive_change = changing
         if not self.env.context.get('fsc_system_write'):
             locked = FSC_LOCKED_FIELDS.intersection(vals)
             if locked:
@@ -879,13 +899,23 @@ class AccountMove(models.Model):
                         'GoBD: %(names)s has been issued and can no longer be changed (%(fields)s). '
                         'To correct it, click "Cancel invoice" (cancellation invoice + new invoice) '
                         'or "Credit Note" for a partial correction.', names=names, fields=fields_desc))
-        return super().write(vals)
+        res = super().write(vals)
+        if archive_change:
+            archive_change._fsc_archive_log(restored=bool(vals['active']))
+        return res
 
-    @api.depends('fsc_issued_at')
+    @api.depends('active')
+    def _compute_hide_post_button(self):
+        # a deleted (archived) draft must be restored before it can be confirmed
+        super()._compute_hide_post_button()
+        for move in self.filtered(lambda m: not m.active):
+            move.hide_post_button = True
+
+    @api.depends('fsc_issued_at', 'active')
     def _compute_show_reset_to_draft_button(self):
         # an issued GoBD invoice is never reset to draft: hide the button instead of failing on click
         super()._compute_show_reset_to_draft_button()
-        for move in self.filtered(lambda m: m.fsc_is_gobd_document and m.fsc_issued_at):
+        for move in self.filtered(lambda m: m.fsc_is_gobd_document and (m.fsc_issued_at or not m.active)):
             move.show_reset_to_draft_button = False
 
     def button_draft(self):
@@ -909,7 +939,74 @@ class AccountMove(models.Model):
 
     def unlink(self):
         self._fsc_check_unlink()
+        # Customer invoice drafts are archived instead of deleted (as in the Pitstop CRM)
+        drafts = self.filtered(lambda m: m._fsc_is_deletable_draft())
+        if drafts and not self.env.context.get('fsc_force_unlink'):
+            archived = drafts.filtered(lambda m: not m.active)
+            if archived:
+                raise UserError(_('%s is already in the archive of deleted drafts. Use "Restore" to bring it back.',
+                                  ', '.join(archived.mapped(lambda m: m._fsc_draft_label()))))
+            drafts.write({'active': False})
+            self -= drafts
+            if not self:
+                return True
         return super().unlink()
+
+    def _fsc_is_deletable_draft(self):
+        """A customer invoice / credit note that was never issued (no GoBD document yet)."""
+        self.ensure_one()
+        return (self.move_type in ('out_invoice', 'out_refund') and self.state in ('draft', 'cancel')
+                and not self.fsc_issued_at and not self.posted_before)
+
+    def _fsc_draft_label(self):
+        self.ensure_one()
+        if self.name and self.name != '/':
+            return self.name
+        return _('Draft %(id)s (%(member)s)', id=self.id, member=self.partner_id.display_name or '-')
+
+    def _fsc_draft_snapshot(self):
+        self.ensure_one()
+        return {
+            'member': self.partner_id.display_name,
+            'invoice_date': str(self.invoice_date or ''),
+            'amount_untaxed': self.amount_untaxed,
+            'amount_total': self.amount_total,
+            'currency': self.currency_id.name,
+            'lines': [{'description': (l.name or '').splitlines()[0] if l.name else l.product_id.display_name,
+                       'quantity': l.quantity, 'price_unit': l.price_unit, 'discount': l.discount,
+                       'taxes': l.tax_ids.mapped('name'), 'net': l.price_subtotal}
+                      for l in self.invoice_line_ids.filtered(lambda l: l.display_type == 'product')],
+        }
+
+    def _fsc_archive_write(self, vals):
+        """active False = draft deleted (archived), active True = restored. Only never-issued customer drafts."""
+        if 'active' not in vals:
+            return
+        changing = self.filtered(lambda m: m.active != bool(vals['active']))
+        if not changing:
+            return
+        not_allowed = changing.filtered(lambda m: not m._fsc_is_deletable_draft())
+        if not_allowed:
+            raise UserError(_('Only draft customer invoices that were never issued can be deleted (archived) or '
+                              'restored. Issued invoices are cancelled with "Cancel invoice": %s',
+                              ', '.join(not_allowed.mapped('display_name'))))
+        if vals['active']:
+            vals.update({'fsc_deleted_at': False, 'fsc_deleted_by_id': False})
+        else:
+            vals.update({'fsc_deleted_at': fields.Datetime.now(), 'fsc_deleted_by_id': self.env.user.id})
+
+    def _fsc_archive_log(self, restored):
+        for move in self:
+            if restored:
+                move._fsc_log('draft_restored', chatter=True, new={'member': move.partner_id.display_name,
+                                                                   'amount_total': move.amount_total})
+            else:
+                move._fsc_log('draft_archived', chatter=True, new=move._fsc_draft_snapshot())
+
+    def action_fsc_restore(self):
+        """Bring a deleted (archived) draft back to the invoice list."""
+        self.write({'active': True})
+        return True
 
     def _fsc_check_unlink(self):
         protected = self.filtered(lambda m: m.fsc_is_gobd_document and (m.fsc_issued_at or m.posted_before))

@@ -20,12 +20,18 @@
                         invisible="move_type != 'out_invoice' or state != 'posted' or fsc_status == 'cancelled'"
                         groups="account.group_account_invoice"
                         help="Cancel with a cancellation invoice (Stornorechnung) for the full amount"/>
+                <button name="action_fsc_restore" type="object" string="Restore" class="btn-primary" icon="fa-undo"
+                        invisible="fsc_status != 'archived'" groups="account.group_account_invoice"
+                        help="Bring this deleted draft back to the invoice list"/>
                 <button name="action_fsc_archive_now" type="object" string="Archive documents"
                         invisible="fsc_archive_state != 'pending' or state != 'posted'"
                         groups="account.group_account_invoice"/>
             </xpath>
             <!-- Odoo's credit note: only for a partial correction of an active invoice. Never on a cancelled
                  invoice or on a Stornorechnung (the full cancellation is "Cancel invoice"). -->
+            <xpath expr="//header/button[@name='button_cancel'][contains(@invisible, &quot;move_type == 'entry'&quot;)]" position="attributes">
+                <attribute name="invisible">not id or state != 'draft' or move_type == 'entry' or fsc_status == 'archived'</attribute>
+            </xpath>
             <xpath expr="//header/button[@name='action_reverse']" position="attributes">
                 <attribute name="string">Credit Note</attribute>
                 <attribute name="help">Partial correction of this invoice (Rechnungskorrektur). To cancel the whole invoice use "Cancel invoice".</attribute>
@@ -117,7 +123,7 @@
             </xpath>
             <xpath expr="//field[@name='amount_residual_signed']" position="after">
                 <field name="fsc_status" widget="badge" optional="show"
-                       decoration-muted="fsc_status == 'draft'"
+                       decoration-muted="fsc_status in ('draft', 'archived')"
                        decoration-info="fsc_status in ('open', 'sent')"
                        decoration-warning="fsc_status == 'partial'"
                        decoration-danger="fsc_status in ('overdue', 'cancelled')"
@@ -150,7 +156,7 @@
             </xpath>
             <xpath expr="//field[@name='amount_residual_signed']" position="after">
                 <field name="fsc_status" widget="badge" optional="show"
-                       decoration-muted="fsc_status == 'draft'"
+                       decoration-muted="fsc_status in ('draft', 'archived')"
                        decoration-info="fsc_status in ('open', 'sent')"
                        decoration-warning="fsc_status == 'partial'"
                        decoration-danger="fsc_status in ('overdue', 'cancelled')"
@@ -181,6 +187,8 @@
                 <filter name="fsc_status_paid" string="Paid" domain="[('fsc_status', '=', 'paid')]"/>
                 <filter name="fsc_status_cancelled" string="Cancelled" domain="[('fsc_status', '=', 'cancelled')]"/>
                 <filter name="fsc_status_storno" string="Cancellation invoices" domain="[('fsc_status', '=', 'storno')]"/>
+                <separator/>
+                <filter name="fsc_deleted_drafts" string="Deleted drafts (archive)" domain="[('active', '=', False)]"/>
                 <separator/>
                 <filter name="fsc_refund_due" string="Refund due" domain="[('fsc_refund_state', '=', 'due')]"/>
                 <filter name="fsc_refund_done" string="Refunded" domain="[('fsc_refund_state', '=', 'done')]"/>
