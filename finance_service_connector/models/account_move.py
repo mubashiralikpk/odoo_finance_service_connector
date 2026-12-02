@@ -190,7 +190,7 @@ class AccountMove(models.Model):
         ('none', 'No refund'),
         ('due', 'Refund due'),
         ('done', 'Refunded'),
-    ], string='Refund', compute='_compute_fsc_refund')
+    ], string='Refund', compute='_compute_fsc_refund', search='_search_fsc_refund_state')
     fsc_refund_amount = fields.Monetary(string='Refund amount', compute='_compute_fsc_refund',
                                         currency_field='currency_id')
     fsc_paid_amount = fields.Monetary(string='Paid by the member', compute='_compute_fsc_refund',
@@ -363,6 +363,28 @@ class AccountMove(models.Model):
             elif not storno.currency_id.is_zero(refunded):
                 move.fsc_refund_state = 'done'
                 move.fsc_refund_amount = refunded
+
+    def _search_fsc_refund_state(self, operator, value):
+        """'due': the member still has to get money back; 'done': the refund was paid."""
+        if operator not in ('=', '!=', 'in', 'not in'):
+            raise UserError(_('Unsupported search on the refund state.'))
+        values = [value] if isinstance(value, str) else list(value or [])
+        storno = [('move_type', '=', 'out_refund'), ('state', '=', 'posted'),
+                  ('fs_document_title', 'in', list(CANCEL_TITLES))]
+        due = storno + [('amount_residual', '>', 0)]
+        done = storno + [('amount_residual', '=', 0),
+                         ('line_ids.matched_debit_ids.debit_move_id.payment_id', '!=', False)]
+        domains = []
+        for state, cond in (('due', due), ('done', done)):
+            if state in values:
+                # the Storno itself, or the original invoice it cancels
+                domains.append(expression.OR([cond, [('move_type', '=', 'out_invoice'), ('reversal_move_id', 'any', cond)]]))
+        if 'none' in values:
+            domains.append(['!'] + expression.normalize_domain(expression.OR([
+                due, done,
+                [('reversal_move_id', 'any', due)], [('reversal_move_id', 'any', done)]])))
+        domain = expression.OR(domains) if domains else [('id', '=', 0)]
+        return ['!'] + expression.normalize_domain(domain) if operator in ('!=', 'not in') else domain
 
     def action_fsc_refund(self):
         """Pay the money back: register the outgoing payment on the Stornorechnung."""
