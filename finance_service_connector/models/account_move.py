@@ -479,19 +479,26 @@ class AccountMove(models.Model):
         country = self._fsc_buyer_country()
         if buyer and not country:
             issues.append(_('The member country is missing (EN 16931 BR-11).'))
+        # a credit note / Stornorechnung follows the invoice it corrects: if that invoice was a
+        # small-amount invoice (§33 UStDV), its correction may omit the address as well
+        original = self.reversed_entry_id if self.move_type == 'out_refund' else self.browse()
         small_amount = (
-            self.move_type == 'out_invoice'
+            self.move_type in ('out_invoice', 'out_refund')
             and self.currency_id == company.currency_id
             and company.currency_id.name == 'EUR'
-            and self.amount_total <= SMALL_AMOUNT_LIMIT
+            and (self.amount_total <= SMALL_AMOUNT_LIMIT
+                 or (original and original.amount_total <= SMALL_AMOUNT_LIMIT))
         )
+        # a Stornorechnung cancels an invoice that was already issued with these member data:
+        # the cancellation must always be possible, so member data rules are not checked again
+        is_storno = bool(original) and (self.fs_document_title or '') in CANCEL_TITLES
         missing_addr = [label for label, value in (
             (_('street'), self.fs_rcpt_street),
             (_('postcode'), self.fs_rcpt_zip),
             (_('city'), self.fs_rcpt_city),
         ) if not value]
         edi_format = self._fsc_edi_format()
-        if buyer and missing_addr and not small_amount:
+        if buyer and missing_addr and not small_amount and not is_storno:
             issues.append(_('The member address is incomplete - add the missing %(fields)s '
                             '(§14 Abs. 4 Nr. 1 UStG; only invoices up to 250 € gross may omit it, '
                             '§33 UStDV).', fields=', '.join(missing_addr)))
@@ -579,7 +586,7 @@ class AccountMove(models.Model):
         # B2B: business customers need their VAT ID on the invoice (company setting, on by default).
         # B2C: private customers have no VAT ID and need none.
         # Only for customers in the EU: businesses outside the EU (exports) have no EU VAT ID.
-        if (buyer and commercial.is_company and company.fsc_b2b_require_vat and not commercial.vat
+        if (buyer and not is_storno and commercial.is_company and company.fsc_b2b_require_vat and not commercial.vat
                 and country and country.code in eu and not categories & BUYER_VAT_REQUIRED):
             issues.append(_('Business customer (B2B): add the member\'s VAT ID (USt-IdNr.) on the contact. '
                             'For a private person (B2C), set the contact to "Individual" instead.'))
@@ -603,8 +610,13 @@ class AccountMove(models.Model):
         for move in self.filtered('fsc_is_gobd_document'):
             issues = move._fsc_compliance_issues()
             if issues:
+                if move.move_type == 'out_refund' and move.reversed_entry_id \
+                        and (move.fs_document_title or '') in CANCEL_TITLES:
+                    label = _('Cancellation invoice for %s', move.reversed_entry_id.name)
+                else:
+                    label = move.name if move.name and move.name != '/' else move.partner_id.display_name or _('Invoice')
                 problems.append('%s\n%s' % (
-                    move.name if move.name and move.name != '/' else move.partner_id.display_name or _('Invoice'),
+                    label,
                     '\n'.join(f'  • {i}' for i in issues)))
         if problems:
             raise UserError(_('This invoice cannot be issued yet (GoBD / §14 UStG / EN 16931):\n\n%s',
@@ -1009,6 +1021,11 @@ class AccountMove(models.Model):
             vals.setdefault('fs_buyer_reference', move.fs_buyer_reference)
             vals.setdefault('delivery_date', move.delivery_date)
             vals.setdefault('fs_service_date_to', move.fs_service_date_to)
+            # the correction / Storno is addressed exactly like the invoice it corrects
+            for fname in ('fs_rcpt_street2', 'fs_rcpt_street', 'fs_rcpt_zip', 'fs_rcpt_city',
+                          'fs_rcpt_email', 'fs_rcpt_member_number'):
+                vals.setdefault(fname, move[fname])
+            vals.setdefault('fs_rcpt_country_id', move.fs_rcpt_country_id.id)
         reversals = super()._reverse_moves(default_values_list=default_values_list, cancel=cancel)
         if cancel:
             self._fsc_sync_view_pdf()
