@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 17.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-02 07:27+0000\n"
-"PO-Revision-Date: 2026-12-02 07:27+0000\n"
+"POT-Creation-Date: 2026-12-02 07:41+0000\n"
+"PO-Revision-Date: 2026-12-02 07:41+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
@@ -53,6 +53,11 @@ msgstr ""
 msgid ""
 "<span invisible=\"not fsc_legal_hold\" class=\"badge text-bg-danger "
 "ms-2\">Legal hold</span>"
+msgstr ""
+
+#. module: finance_service_connector
+#: model_terms:ir.ui.view,arch_db:finance_service_connector.report_invoice_document_fsc
+msgid "<span>Discount %</span>"
 msgstr ""
 
 #. module: finance_service_connector
@@ -720,6 +725,11 @@ msgid "Discard"
 msgstr ""
 
 #. module: finance_service_connector
+#: model_terms:ir.ui.view,arch_db:finance_service_connector.view_move_form_finance_form
+msgid "Discount %"
+msgstr ""
+
+#. module: finance_service_connector
 #: model:ir.model.fields,field_description:finance_service_connector.field_fsc_audit_event__display_name
 #: model:ir.model.fields,field_description:finance_service_connector.field_fsc_cancel_wizard__display_name
 #: model:ir.model.fields,field_description:finance_service_connector.field_fsc_gobd_export__display_name
@@ -1350,6 +1360,11 @@ msgid "Journal Entry"
 msgstr ""
 
 #. module: finance_service_connector
+#: model:ir.model,name:finance_service_connector.model_account_move_line
+msgid "Journal Item"
+msgstr ""
+
+#. module: finance_service_connector
 #: model:ir.model.fields,field_description:finance_service_connector.field_fsc_invoice_archive__kind
 msgid "Kind"
 msgstr ""
@@ -1446,6 +1461,20 @@ msgstr ""
 #: code:addons/finance_service_connector/models/account_move.py:0
 #, python-format
 msgid "Line \"%s\" needs a description."
+msgstr ""
+
+#. module: finance_service_connector
+#. odoo-python
+#: code:addons/finance_service_connector/models/account_move_line.py:0
+#, python-format
+msgid "Line \"%s\": the discount cannot be more than 100 %%."
+msgstr ""
+
+#. module: finance_service_connector
+#. odoo-python
+#: code:addons/finance_service_connector/models/account_move_line.py:0
+#, python-format
+msgid "Line \"%s\": the discount cannot be negative."
 msgstr ""
 
 #. module: finance_service_connector

@@ -13,3 +13,4 @@ from . import account_move_send
 from . import ir_actions_report
 from . import account_partial_reconcile
 from . import res_partner
+from . import account_move_line

@@ -186,8 +186,13 @@
             <xpath expr="//field[@name='invoice_line_ids']/tree/field[@name='price_unit']" position="attributes">
                 <attribute name="string">Net price</attribute>
             </xpath>
+            <!-- Discount per article line (as in the Pitstop CRM): percent 0-100, always visible -->
             <xpath expr="//field[@name='invoice_line_ids']/tree/field[@name='discount']" position="attributes">
-                <attribute name="optional">show</attribute>
+                <attribute name="string">Discount %</attribute>
+                <attribute name="optional"></attribute>
+            </xpath>
+            <xpath expr="//field[@name='invoice_line_ids']/form//field[@name='discount']" position="attributes">
+                <attribute name="string">Discount %</attribute>
             </xpath>
             <xpath expr="//field[@name='invoice_line_ids']/tree/field[@name='tax_ids']" position="attributes">
                 <attribute name="string">VAT</attribute>

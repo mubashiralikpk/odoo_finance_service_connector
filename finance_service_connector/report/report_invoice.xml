@@ -16,6 +16,10 @@
     </template>
 
     <template id="report_invoice_document_fsc" inherit_id="account.report_invoice_document">
+        <!-- discount per article line (as in the Pitstop CRM) -->
+        <xpath expr="//th[@name='th_discount']/span" position="replace">
+            <span>Discount %</span>
+        </xpath>
         <!-- address blocks -->
         <xpath expr="//div[@name='address_not_same_as_shipping']//address" position="replace">
             <t t-if="o.fsc_is_gobd_document" t-call="finance_service_connector.fsc_recipient_address"/>
