@@ -53,8 +53,11 @@ class FscCancelWizard(models.TransientModel):
         move._reconcile_reversed_moves(cancellation, move_reverse_cancel=False)
         (move | cancellation).invalidate_recordset()
         move._fsc_sync_view_pdf(trigger=_('Cancelled by %s', cancellation.name))
-        move._fsc_log('cancelled', reason=reason, new={'cancellation': cancellation.name, 'paid_before': paid,
-                                                     'status_before': status_before})
+        move._fsc_log('cancelled', reason=reason, chatter=True, new={
+            'cancellation': cancellation.name, 'paid_before': paid, 'status_before': status_before,
+            'replacement': _('new draft') if self.create_replacement else False})
+        cancellation.message_post(body=_('Cancellation invoice for %(name)s. Reason: %(reason)s',
+                                         name=move.name, reason=reason), subtype_xmlid='mail.mt_note')
         if self.create_replacement:
             replacement = move.copy({
                 'fsc_replaces_id': move.id,

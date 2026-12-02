@@ -30,7 +30,9 @@
                 </div>
                 <div class="alert alert-info mb-0" role="status"
                      invisible="not fsc_issued_at or not fsc_is_gobd_document">
-                    Issued and locked (GoBD). To change it: "Cancel invoice" (Stornorechnung + new invoice) or "Credit Note".
+                    <span invisible="fsc_status in ('cancelled', 'storno')">Issued and locked (GoBD). To change it: "Cancel invoice" (Stornorechnung + new invoice) or "Credit Note" (partial correction).</span>
+                    <span invisible="fsc_status != 'cancelled'">Cancelled and locked (GoBD). The original stays archived unchanged; the cancellation invoice and all document versions are kept.</span>
+                    <span invisible="fsc_status != 'storno'">Cancellation invoice, issued and locked (GoBD).</span>
                     Archive: <field name="fsc_archive_state" nolabel="1" class="d-inline fw-bold"/> ·
                     retain until <field name="fsc_retention_until" nolabel="1" class="d-inline fw-bold"/>
                     <span invisible="not fsc_legal_hold" class="badge text-bg-danger ms-2">Legal hold</span>
@@ -58,7 +60,7 @@
                         invisible="not fsc_is_gobd_document or fsc_status != 'overdue'"/>
                 <widget name="web_ribbon" title="Cancelled" bg_color="text-bg-danger"
                         invisible="not fsc_is_gobd_document or fsc_status != 'cancelled'"/>
-                <widget name="web_ribbon" title="Cancellation" bg_color="text-bg-secondary"
+                <widget name="web_ribbon" title="Storno" bg_color="text-bg-secondary"
                         invisible="not fsc_is_gobd_document or fsc_status != 'storno'"/>
             </xpath>
 

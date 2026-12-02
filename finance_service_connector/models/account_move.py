@@ -22,6 +22,8 @@ import json
 import logging
 from datetime import date
 
+from markupsafe import Markup
+
 from odoo import _, api, fields, models, tools
 from odoo.osv import expression
 from odoo.exceptions import UserError
@@ -180,9 +182,10 @@ class AccountMove(models.Model):
     fsc_legal_statements = fields.Text(compute='_compute_fsc_legal_statements')
     fsc_status = fields.Selection(
         FSC_STATUS, string='Invoice status', compute='_compute_fsc_status', search='_search_fsc_status',
-        help='Draft: not issued yet. Open: issued, not sent. Sent: sent to the member. '
+        help='Draft: not issued yet. Open: issued, not sent. Sent: sent to the member (email or Send & Print). '
              'Partially paid / Paid: payments received. Overdue: due date passed, not paid. '
-             'Cancelled: cancelled with a cancellation invoice (Storno) or a draft that was cancelled.')
+             'Cancelled: cancelled with a cancellation invoice (Storno) or a draft that was cancelled. '
+             'Cancellation invoice: the Stornorechnung itself.')
     fsc_cancellation_id = fields.Many2one(
         'account.move', string='Cancelled by', compute='_compute_fsc_status',
         help='The cancellation invoice (Stornorechnung) that cancelled this invoice.')
@@ -318,7 +321,13 @@ class AccountMove(models.Model):
         today = fields.Date.context_today(self)
         storno = [('move_type', '=', 'out_refund'), ('state', '=', 'posted'),
                   ('fs_document_title', 'in', list(CANCEL_TITLES))]
-        posted = [('state', '=', 'posted'), ('payment_state', '!=', 'reversed')] + ['!'] + expression.normalize_domain(storno)
+        # cancelled = cancelled draft, Odoo reversal, or an invoice with a posted Stornorechnung
+        # (a paid invoice keeps payment_state "paid" after the Storno, so the Storno link decides)
+        cancelled = expression.OR([[('state', '=', 'cancel')], [('payment_state', '=', 'reversed')],
+                                   [('move_type', '=', 'out_invoice'), ('reversal_move_id', 'any', storno)]])
+        posted = expression.AND([[('state', '=', 'posted')],
+                                 ['!'] + expression.normalize_domain(storno),
+                                 ['!'] + expression.normalize_domain(cancelled)])
         overdue = [('move_type', '=', 'out_invoice'), ('invoice_date_due', '<', today),
                    ('payment_state', 'in', ('not_paid', 'partial'))]
         not_overdue = ['|', '|', ('move_type', '!=', 'out_invoice'), ('invoice_date_due', '=', False),
@@ -326,7 +335,7 @@ class AccountMove(models.Model):
         domains = {
             'draft': [('state', '=', 'draft')],
             'storno': storno,
-            'cancelled': ['|', ('state', '=', 'cancel'), ('payment_state', '=', 'reversed')],
+            'cancelled': expression.AND([cancelled, ['!'] + expression.normalize_domain(storno)]),
             'paid': posted + [('payment_state', 'in', ('paid', 'in_payment'))],
             'overdue': posted + overdue,
             'partial': posted + [('payment_state', '=', 'partial')] + not_overdue,
@@ -762,9 +771,14 @@ class AccountMove(models.Model):
                 'amount_total': move.amount_total,
                 'retention_until': str(move.fsc_retention_until),
             })
-            if move.move_type == 'out_refund' and move.reversed_entry_id:
+            if move.move_type == 'out_refund' and move.reversed_entry_id \
+                    and (move.fs_document_title or '') not in CANCEL_TITLES:
+                # (a Stornorechnung is logged as "cancelled" by the cancel wizard)
                 move.reversed_entry_id._fsc_log('correction', new={
                     'credit_note': move.name, 'amount_total': move.amount_total})
+            if move.move_type == 'out_invoice' and move.fsc_replaces_id:
+                move.fsc_replaces_id._fsc_log('replaced', new={
+                    'replacement': move.name, 'amount_total': move.amount_total}, chatter=True)
         if not self.env.context.get('fsc_skip_documents'):
             self._fsc_generate_and_archive()
 
@@ -851,8 +865,16 @@ class AccountMove(models.Model):
                     fields_desc = ', '.join(sorted(self._fields[f].string for f in locked if f in self._fields))
                     raise UserError(_(
                         'GoBD: %(names)s has been issued and can no longer be changed (%(fields)s). '
-                        'Create a credit note to correct it.', names=names, fields=fields_desc))
+                        'To correct it, click "Cancel invoice" (cancellation invoice + new invoice) '
+                        'or "Credit Note" for a partial correction.', names=names, fields=fields_desc))
         return super().write(vals)
+
+    @api.depends('fsc_issued_at')
+    def _compute_show_reset_to_draft_button(self):
+        # an issued GoBD invoice is never reset to draft: hide the button instead of failing on click
+        super()._compute_show_reset_to_draft_button()
+        for move in self.filtered(lambda m: m.fsc_is_gobd_document and m.fsc_issued_at):
+            move.show_reset_to_draft_button = False
 
     def button_draft(self):
         issued = self.filtered(lambda m: m.fsc_is_gobd_document and m.fsc_issued_at)
@@ -860,8 +882,8 @@ class AccountMove(models.Model):
             self.env['fsc.audit.event']._log_outside_transaction(
                 issued, 'reset_blocked', reason=_('Reset to draft refused'))
             raise UserError(_(
-                'GoBD: %s has been issued and cannot be reset to draft. '
-                'To correct or cancel it, click "Credit Note" (Gutschrift / Rechnungskorrektur).',
+                'GoBD: %s has been issued and cannot be reset to draft. To cancel it, click "Cancel invoice" '
+                '(cancellation invoice + new invoice); for a partial correction click "Credit Note".',
                 ', '.join(issued.mapped('name'))))
         return super().button_draft()
 
@@ -869,7 +891,7 @@ class AccountMove(models.Model):
         issued = self.filtered(lambda m: m.fsc_is_gobd_document and m.fsc_issued_at)
         if issued:
             raise UserError(_(
-                'GoBD: %s has been issued. Cancel it with a credit note ("Credit Note" button).',
+                'GoBD: %s has been issued. Cancel it with "Cancel invoice" (cancellation invoice).',
                 ', '.join(issued.mapped('name'))))
         return super().button_cancel()
 
@@ -886,9 +908,11 @@ class AccountMove(models.Model):
                 'GoBD: issued invoices are kept for the legal retention period and cannot be deleted '
                 '(%s).', ', '.join(protected.mapped('name'))))
 
-    def _fsc_log(self, event_type, reason=None, old=None, new=None):
+    def _fsc_log(self, event_type, reason=None, old=None, new=None, chatter=False):
+        """Append an event to the hash-chained GoBD audit log. With chatter=True the event is also
+        posted as an internal note on the invoice, so the history is visible in the chatter."""
         self.ensure_one()
-        return self.env['fsc.audit.event'].sudo().create({
+        event = self.env['fsc.audit.event'].sudo().create({
             'company_id': self.company_id.id,
             'move_id': self.id,
             'event_type': event_type,
@@ -896,6 +920,16 @@ class AccountMove(models.Model):
             'old_value': json.dumps(old, default=str, sort_keys=True) if old is not None else False,
             'new_value': json.dumps(new, default=str, sort_keys=True) if new is not None else False,
         })
+        if chatter:
+            label = dict(event._fields['event_type']._description_selection(self.env)).get(event_type, event_type)
+            details = event._fsc_details()
+            body = Markup('<b>%s</b>') % label
+            if details:
+                body += Markup('<br/>') + details
+            if reason:
+                body += Markup('<br/>') + _('Reason: %s', reason)
+            self.sudo().message_post(body=body, subtype_xmlid='mail.mt_note')
+        return event
 
     # ─────────────────────────────────────────────────────────────────────────
     # 3. Retention: legal hold + integrity
@@ -913,6 +947,10 @@ class AccountMove(models.Model):
 
     def action_fsc_verify_integrity(self):
         failed = self.fsc_archive_ids._fsc_verify()
+        for move in self:
+            rows = move.fsc_archive_ids
+            move._fsc_log('integrity_checked', new={
+                'documents': len(rows), 'failed': (failed & rows).mapped('filename')})
         if failed:
             raise UserError(_('Integrity check FAILED for: %s', ', '.join(failed.mapped('filename'))))
         return {
@@ -1180,8 +1218,6 @@ class AccountMove(models.Model):
                                     and (m.fs_document_title or '') in CANCEL_TITLES and m._fsc_payments_total()):
             storno.reversed_entry_id._fsc_log('refunded', new={
                 'storno': storno.name, 'amount': storno._fsc_payments_total(),
-                'payments': storno._get_reconciled_payments().mapped('name')})
-        for move in self.filtered('fsc_issued_at'):
-            move._fsc_log('payment_linked', new={
-                'payment_state': move.payment_state, 'amount_residual': move.amount_residual})
+                'payments': storno._get_reconciled_payments().mapped('name')}, chatter=True)
+        # payments themselves are logged on every reconciliation (account_partial_reconcile.py)
         return result

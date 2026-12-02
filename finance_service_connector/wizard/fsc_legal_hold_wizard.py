@@ -74,7 +74,7 @@ class FscLegalHoldWizard(models.TransientModel):
                 'fsc_retention_extra_years': self.extra_years,
             })
             event = 'retention_changed'
-        move._fsc_log(event, reason=reason, old=old, new={
+        move._fsc_log(event, reason=reason, old=old, chatter=True, new={
             'legal_hold': move.fsc_legal_hold,
             'legal_hold_until': str(move.fsc_legal_hold_until or ''),
             'retention_class': move.fsc_retention_class,

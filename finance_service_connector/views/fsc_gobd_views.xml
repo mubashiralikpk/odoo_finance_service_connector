@@ -139,9 +139,24 @@
                 </group>
                 <footer>
                     <button name="action_apply" type="object" string="Apply" class="btn-primary"/>
-                    <button special="cancel" string="Cancel"/>
+                    <button special="cancel" string="Discard"/>
                 </footer>
             </form>
+        </field>
+    </record>
+
+    <!-- Credit note wizard: the full cancellation of a customer invoice is "Cancel invoice" -->
+    <record id="view_account_move_reversal_inherit_fsc" model="ir.ui.view">
+        <field name="name">account.move.reversal.form.inherit.fsc</field>
+        <field name="model">account.move.reversal</field>
+        <field name="inherit_id" ref="account.view_account_move_reversal"/>
+        <field name="arch" type="xml">
+            <xpath expr="//button[@name='modify_moves']" position="attributes">
+                <attribute name="invisible">move_type in ('entry', 'out_invoice')</attribute>
+            </xpath>
+            <xpath expr="//button[@name='refund_moves']" position="attributes">
+                <attribute name="string">Create credit note</attribute>
+            </xpath>
         </field>
     </record>
 
@@ -196,7 +211,7 @@
                 </group>
                 <footer>
                     <button name="action_export" type="object" string="Export ZIP" class="btn-primary"/>
-                    <button special="cancel" string="Cancel"/>
+                    <button special="cancel" string="Discard"/>
                 </footer>
             </form>
         </field>

@@ -5,6 +5,7 @@ import json
 import logging
 
 from odoo import _, api, fields, models
+from odoo.tools.translate import _lt
 from odoo.exceptions import UserError
 
 _logger = logging.getLogger(__name__)
@@ -18,7 +19,10 @@ EVENT_TYPES = [
     ('refunded', 'Paid amount refunded'),
     ('version_created', 'Document version created'),
     ('version_superseded', 'Document version superseded'),
-    ('payment_linked', 'Payment linked'),
+    ('sent', 'Sent to the member'),
+    ('replaced', 'Replaced by a new invoice'),
+    ('payment_linked', 'Payment / credit linked'),
+    ('payment_unlinked', 'Payment / credit unlinked'),
     ('legal_hold_set', 'Legal hold set'),
     ('legal_hold_released', 'Legal hold released'),
     ('retention_changed', 'Retention changed'),
@@ -49,6 +53,50 @@ class FscAuditEvent(models.Model):
     new_value = fields.Text(string='After', readonly=True)
     prev_hash = fields.Char(readonly=True)
     hash = fields.Char(string='SHA-256', readonly=True)
+    details = fields.Char(compute='_compute_details', string='Details')
+
+    # readable labels for the JSON keys written by the module
+    _DETAIL_LABELS = {
+        'cancellation': _lt('Cancellation invoice'), 'replacement': _lt('Replacement'), 'storno': _lt('Cancellation invoice'),
+        'credit_note': _lt('Credit note'), 'amount': _lt('Amount'), 'amount_total': _lt('Total'), 'paid_before': _lt('Paid before'),
+        'status_before': _lt('Status before'), 'with': _lt('With'), 'payment_state': _lt('Payment state'),
+        'amount_residual': _lt('Amount due'), 'payments': _lt('Payments'), 'version': _lt('Version'), 'stamp': _lt('Stamp'),
+        'file': _lt('File'), 'channel': _lt('Channel'), 'recipients': _lt('Recipients'), 'files': _lt('Files'),
+        'retention_until': _lt('Retain until'), 'legal_hold': _lt('Legal hold'), 'documents': _lt('Documents'),
+        'failed': _lt('Failed'), 'status': _lt('Status'), 'name': _lt('Number'), 'partner': _lt('Member'),
+    }
+    _DETAIL_KEYS = ('cancellation', 'replacement', 'storno', 'credit_note', 'channel', 'recipients', 'files',
+                    'with', 'amount', 'amount_total', 'paid_before', 'status_before', 'payments', 'payment_state',
+                    'amount_residual', 'version', 'stamp', 'file', 'status', 'legal_hold', 'retention_until',
+                    'documents', 'failed')
+
+    def _fsc_details(self):
+        """Short human-readable summary of new_value (the JSON stays the sealed record)."""
+        self.ensure_one()
+        try:
+            data = json.loads(self.new_value or '{}')
+        except ValueError:
+            return self.new_value or ''
+        if not isinstance(data, dict):
+            return str(data)
+        parts = []
+        for key in self._DETAIL_KEYS:
+            value = data.get(key)
+            if value in (None, '', [], {}):
+                continue
+            if isinstance(value, dict):
+                value = ', '.join(value)
+            elif isinstance(value, float):
+                value = '%.2f' % value
+            elif isinstance(value, (list, tuple)):
+                value = ', '.join(str(v) for v in value)
+            parts.append('%s: %s' % (self._DETAIL_LABELS.get(key, key), value))
+        return ' · '.join(parts)
+
+    @api.depends('new_value')
+    def _compute_details(self):
+        for event in self:
+            event.details = event._fsc_details()
 
     def _payload(self):
         self.ensure_one()

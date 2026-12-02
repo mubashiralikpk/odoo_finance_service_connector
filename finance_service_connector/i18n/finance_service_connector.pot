@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 17.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-02 06:30+0000\n"
-"PO-Revision-Date: 2026-12-02 06:30+0000\n"
+"POT-Creation-Date: 2026-12-02 07:07+0000\n"
+"PO-Revision-Date: 2026-12-02 07:07+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
@@ -37,6 +37,15 @@ msgstr ""
 #. module: finance_service_connector
 #: model_terms:ir.ui.view,arch_db:finance_service_connector.report_invoice_document_fsc
 msgid ":<br/>"
+msgstr ""
+
+#. module: finance_service_connector
+#: model_terms:ir.ui.view,arch_db:finance_service_connector.view_move_form_finance_form
+msgid ""
+"<span invisible=\"fsc_status in ('cancelled', 'storno')\">Issued and locked (GoBD). To change it: \"Cancel invoice\" (Stornorechnung + new invoice) or \"Credit Note\" (partial correction).</span>\n"
+"                    <span invisible=\"fsc_status != 'cancelled'\">Cancelled and locked (GoBD). The original stays archived unchanged; the cancellation invoice and all document versions are kept.</span>\n"
+"                    <span invisible=\"fsc_status != 'storno'\">Cancellation invoice, issued and locked (GoBD).</span>\n"
+"                    Archive:"
 msgstr ""
 
 #. module: finance_service_connector
@@ -105,6 +114,11 @@ msgid "Account Chart Template"
 msgstr ""
 
 #. module: finance_service_connector
+#: model:ir.model,name:finance_service_connector.model_account_move_reversal
+msgid "Account Move Reversal"
+msgstr ""
+
+#. module: finance_service_connector
 #: model:ir.model,name:finance_service_connector.model_account_move_send
 msgid "Account Move Send"
 msgstr ""
@@ -154,6 +168,20 @@ msgstr ""
 #. module: finance_service_connector
 #: model:ir.model.fields,field_description:finance_service_connector.field_fsc_cancel_wizard__paid_amount
 msgid "Already paid"
+msgstr ""
+
+#. module: finance_service_connector
+#. odoo-python
+#: code:addons/finance_service_connector/models/fsc_audit_event.py:0
+#, python-format
+msgid "Amount"
+msgstr ""
+
+#. module: finance_service_connector
+#. odoo-python
+#: code:addons/finance_service_connector/models/fsc_audit_event.py:0
+#, python-format
+msgid "Amount due"
 msgstr ""
 
 #. module: finance_service_connector
@@ -340,12 +368,6 @@ msgid "By"
 msgstr ""
 
 #. module: finance_service_connector
-#: model_terms:ir.ui.view,arch_db:finance_service_connector.view_fsc_gobd_export
-#: model_terms:ir.ui.view,arch_db:finance_service_connector.view_fsc_legal_hold_wizard
-msgid "Cancel"
-msgstr ""
-
-#. module: finance_service_connector
 #. odoo-python
 #: code:addons/finance_service_connector/models/account_move.py:0
 #: model_terms:ir.ui.view,arch_db:finance_service_connector.view_move_form_inherit_fsc_gobd
@@ -365,11 +387,6 @@ msgid ""
 msgstr ""
 
 #. module: finance_service_connector
-#: model_terms:ir.ui.view,arch_db:finance_service_connector.view_move_form_finance_form
-msgid "Cancellation"
-msgstr ""
-
-#. module: finance_service_connector
 #: model:ir.model.fields,field_description:finance_service_connector.field_fsc_cancel_wizard__date
 msgid "Cancellation date"
 msgstr ""
@@ -377,9 +394,18 @@ msgstr ""
 #. module: finance_service_connector
 #. odoo-python
 #: code:addons/finance_service_connector/models/account_move.py:0
+#: code:addons/finance_service_connector/models/fsc_audit_event.py:0
+#: code:addons/finance_service_connector/models/fsc_audit_event.py:0
 #: model:ir.model.fields.selection,name:finance_service_connector.selection__account_move__fsc_status__storno
 #, python-format
 msgid "Cancellation invoice"
+msgstr ""
+
+#. module: finance_service_connector
+#. odoo-python
+#: code:addons/finance_service_connector/wizard/fsc_cancel_wizard.py:0
+#, python-format
+msgid "Cancellation invoice for %(name)s. Reason: %(reason)s"
 msgstr ""
 
 #. module: finance_service_connector
@@ -443,6 +469,13 @@ msgstr ""
 #. module: finance_service_connector
 #: model:ir.model.fields.selection,name:finance_service_connector.selection__fsc_legal_hold_wizard__action__retention
 msgid "Change retention"
+msgstr ""
+
+#. module: finance_service_connector
+#. odoo-python
+#: code:addons/finance_service_connector/models/fsc_audit_event.py:0
+#, python-format
+msgid "Channel"
 msgstr ""
 
 #. module: finance_service_connector
@@ -537,6 +570,11 @@ msgid "Create a new invoice to correct and send again"
 msgstr ""
 
 #. module: finance_service_connector
+#: model_terms:ir.ui.view,arch_db:finance_service_connector.view_account_move_reversal_inherit_fsc
+msgid "Create credit note"
+msgstr ""
+
+#. module: finance_service_connector
 #: model_terms:ir.ui.view,arch_db:finance_service_connector.view_move_form_inherit_fsc_gobd
 msgid "Created"
 msgstr ""
@@ -563,12 +601,16 @@ msgstr ""
 #. odoo-python
 #: code:addons/finance_service_connector/models/account_move.py:0
 #: code:addons/finance_service_connector/models/account_move.py:0
+#: model_terms:ir.ui.view,arch_db:finance_service_connector.view_move_form_inherit_fsc_gobd
 #, python-format
 msgid "Credit Note"
 msgstr ""
 
 #. module: finance_service_connector
+#. odoo-python
+#: code:addons/finance_service_connector/models/fsc_audit_event.py:0
 #: model_terms:ir.ui.view,arch_db:finance_service_connector.report_invoice_document_fsc
+#, python-format
 msgid "Credit note"
 msgstr ""
 
@@ -659,7 +701,14 @@ msgid "Description"
 msgstr ""
 
 #. module: finance_service_connector
+#: model:ir.model.fields,field_description:finance_service_connector.field_fsc_audit_event__details
+msgid "Details"
+msgstr ""
+
+#. module: finance_service_connector
 #: model_terms:ir.ui.view,arch_db:finance_service_connector.view_fsc_cancel_wizard
+#: model_terms:ir.ui.view,arch_db:finance_service_connector.view_fsc_gobd_export
+#: model_terms:ir.ui.view,arch_db:finance_service_connector.view_fsc_legal_hold_wizard
 msgid "Discard"
 msgstr ""
 
@@ -703,6 +752,13 @@ msgid "Document versions"
 msgstr ""
 
 #. module: finance_service_connector
+#. odoo-python
+#: code:addons/finance_service_connector/models/fsc_audit_event.py:0
+#, python-format
+msgid "Documents"
+msgstr ""
+
+#. module: finance_service_connector
 #: model:ir.model.fields.selection,name:finance_service_connector.selection__fsc_audit_event__event_type__archived
 msgid "Documents archived"
 msgstr ""
@@ -728,10 +784,11 @@ msgstr ""
 #: model:ir.model.fields,help:finance_service_connector.field_account_move__fsc_status
 #: model:ir.model.fields,help:finance_service_connector.field_account_payment__fsc_status
 msgid ""
-"Draft: not issued yet. Open: issued, not sent. Sent: sent to the member. "
-"Partially paid / Paid: payments received. Overdue: due date passed, not "
-"paid. Cancelled: cancelled with a cancellation invoice (Storno) or a draft "
-"that was cancelled."
+"Draft: not issued yet. Open: issued, not sent. Sent: sent to the member "
+"(email or Send & Print). Partially paid / Paid: payments received. Overdue: "
+"due date passed, not paid. Cancelled: cancelled with a cancellation invoice "
+"(Storno) or a draft that was cancelled. Cancellation invoice: the "
+"Stornorechnung itself."
 msgstr ""
 
 #. module: finance_service_connector
@@ -839,7 +896,17 @@ msgid "Factur-x/XRechnung CII 2.2.0"
 msgstr ""
 
 #. module: finance_service_connector
+#. odoo-python
+#: code:addons/finance_service_connector/models/fsc_audit_event.py:0
+#, python-format
+msgid "Failed"
+msgstr ""
+
+#. module: finance_service_connector
+#. odoo-python
+#: code:addons/finance_service_connector/models/fsc_audit_event.py:0
 #: model:ir.model.fields,field_description:finance_service_connector.field_fsc_gobd_export__file
+#, python-format
 msgid "File"
 msgstr ""
 
@@ -847,6 +914,13 @@ msgstr ""
 #: model:ir.model.fields,field_description:finance_service_connector.field_fsc_gobd_export__filename
 #: model:ir.model.fields,field_description:finance_service_connector.field_fsc_invoice_archive__filename
 msgid "Filename"
+msgstr ""
+
+#. module: finance_service_connector
+#. odoo-python
+#: code:addons/finance_service_connector/models/fsc_audit_event.py:0
+#, python-format
+msgid "Files"
 msgstr ""
 
 #. module: finance_service_connector
@@ -926,6 +1000,7 @@ msgstr ""
 #. module: finance_service_connector
 #: model:ir.ui.menu,name:finance_service_connector.menu_fsc_gobd_root
 #: model_terms:ir.ui.view,arch_db:finance_service_connector.view_move_form_inherit_fsc_gobd
+#: model_terms:ir.ui.view,arch_db:finance_service_connector.view_out_credit_note_tree_inherit_fsc
 #: model_terms:ir.ui.view,arch_db:finance_service_connector.view_out_invoice_tree_inherit_fsc_gobd
 msgid "GoBD"
 msgstr ""
@@ -986,7 +1061,8 @@ msgstr ""
 #, python-format
 msgid ""
 "GoBD: %(names)s has been issued and can no longer be changed (%(fields)s). "
-"Create a credit note to correct it."
+"To correct it, click \"Cancel invoice\" (cancellation invoice + new invoice)"
+" or \"Credit Note\" for a partial correction."
 msgstr ""
 
 #. module: finance_service_connector
@@ -994,8 +1070,9 @@ msgstr ""
 #: code:addons/finance_service_connector/models/account_move.py:0
 #, python-format
 msgid ""
-"GoBD: %s has been issued and cannot be reset to draft. To correct or cancel "
-"it, click \"Credit Note\" (Gutschrift / Rechnungskorrektur)."
+"GoBD: %s has been issued and cannot be reset to draft. To cancel it, click "
+"\"Cancel invoice\" (cancellation invoice + new invoice); for a partial "
+"correction click \"Credit Note\"."
 msgstr ""
 
 #. module: finance_service_connector
@@ -1003,8 +1080,8 @@ msgstr ""
 #: code:addons/finance_service_connector/models/account_move.py:0
 #, python-format
 msgid ""
-"GoBD: %s has been issued. Cancel it with a credit note (\"Credit Note\" "
-"button)."
+"GoBD: %s has been issued. Cancel it with \"Cancel invoice\" (cancellation "
+"invoice)."
 msgstr ""
 
 #. module: finance_service_connector
@@ -1223,13 +1300,6 @@ msgid "Issued"
 msgstr ""
 
 #. module: finance_service_connector
-#: model_terms:ir.ui.view,arch_db:finance_service_connector.view_move_form_finance_form
-msgid ""
-"Issued and locked (GoBD). To change it: \"Cancel invoice\" (Stornorechnung + new invoice) or \"Credit Note\".\n"
-"                    Archive:"
-msgstr ""
-
-#. module: finance_service_connector
 #: model:ir.model.fields,field_description:finance_service_connector.field_account_bank_statement_line__fsc_issued_at
 #: model:ir.model.fields,field_description:finance_service_connector.field_account_move__fsc_issued_at
 #: model:ir.model.fields,field_description:finance_service_connector.field_account_payment__fsc_issued_at
@@ -1241,6 +1311,15 @@ msgstr ""
 #: model:ir.model.fields,field_description:finance_service_connector.field_account_move__fsc_issued_by_id
 #: model:ir.model.fields,field_description:finance_service_connector.field_account_payment__fsc_issued_by_id
 msgid "Issued by"
+msgstr ""
+
+#. module: finance_service_connector
+#. odoo-python
+#: code:addons/finance_service_connector/wizard/account_move_reversal.py:0
+#, python-format
+msgid ""
+"Issued invoices are cancelled one by one with \"Cancel invoice\" "
+"(cancellation invoice + new invoice): %s"
 msgstr ""
 
 #. module: finance_service_connector
@@ -1292,10 +1371,13 @@ msgid "Last integrity check"
 msgstr ""
 
 #. module: finance_service_connector
+#. odoo-python
+#: code:addons/finance_service_connector/models/fsc_audit_event.py:0
 #: model:ir.model.fields,field_description:finance_service_connector.field_account_bank_statement_line__fsc_legal_hold
 #: model:ir.model.fields,field_description:finance_service_connector.field_account_move__fsc_legal_hold
 #: model:ir.model.fields,field_description:finance_service_connector.field_account_payment__fsc_legal_hold
 #: model:ir.model.fields,field_description:finance_service_connector.field_fsc_legal_hold_wizard__current_hold
+#, python-format
 msgid "Legal hold"
 msgstr ""
 
@@ -1390,7 +1472,10 @@ msgid "Manual"
 msgstr ""
 
 #. module: finance_service_connector
+#. odoo-python
+#: code:addons/finance_service_connector/models/fsc_audit_event.py:0
 #: model_terms:ir.ui.view,arch_db:finance_service_connector.view_move_form_finance_form
+#, python-format
 msgid "Member"
 msgstr ""
 
@@ -1466,7 +1551,10 @@ msgid "Not issued"
 msgstr ""
 
 #. module: finance_service_connector
+#. odoo-python
+#: code:addons/finance_service_connector/models/fsc_audit_event.py:0
 #: model:ir.model.fields,field_description:finance_service_connector.field_fsc_cancel_wizard__move_name
+#, python-format
 msgid "Number"
 msgstr ""
 
@@ -1552,6 +1640,13 @@ msgid "Paid amount refunded"
 msgstr ""
 
 #. module: finance_service_connector
+#. odoo-python
+#: code:addons/finance_service_connector/models/fsc_audit_event.py:0
+#, python-format
+msgid "Paid before"
+msgstr ""
+
+#. module: finance_service_connector
 #: model:ir.model.fields,field_description:finance_service_connector.field_account_bank_statement_line__fsc_paid_amount
 #: model:ir.model.fields,field_description:finance_service_connector.field_account_move__fsc_paid_amount
 #: model:ir.model.fields,field_description:finance_service_connector.field_account_payment__fsc_paid_amount
@@ -1576,6 +1671,13 @@ msgid "Partial Reconcile"
 msgstr ""
 
 #. module: finance_service_connector
+#: model_terms:ir.ui.view,arch_db:finance_service_connector.view_move_form_inherit_fsc_gobd
+msgid ""
+"Partial correction of this invoice (Rechnungskorrektur). To cancel the whole"
+" invoice use \"Cancel invoice\"."
+msgstr ""
+
+#. module: finance_service_connector
 #: model:ir.model.fields.selection,name:finance_service_connector.selection__account_move__fsc_status__partial
 #: model_terms:ir.ui.view,arch_db:finance_service_connector.view_account_invoice_filter_inherit_fsc
 #: model_terms:ir.ui.view,arch_db:finance_service_connector.view_move_form_finance_form
@@ -1595,7 +1697,12 @@ msgstr ""
 
 #. module: finance_service_connector
 #: model:ir.model.fields.selection,name:finance_service_connector.selection__fsc_audit_event__event_type__payment_linked
-msgid "Payment linked"
+msgid "Payment / credit linked"
+msgstr ""
+
+#. module: finance_service_connector
+#: model:ir.model.fields.selection,name:finance_service_connector.selection__fsc_audit_event__event_type__payment_unlinked
+msgid "Payment / credit unlinked"
 msgstr ""
 
 #. module: finance_service_connector
@@ -1622,6 +1729,13 @@ msgid "Payment method: cash."
 msgstr ""
 
 #. module: finance_service_connector
+#. odoo-python
+#: code:addons/finance_service_connector/models/fsc_audit_event.py:0
+#, python-format
+msgid "Payment state"
+msgstr ""
+
+#. module: finance_service_connector
 #: model:ir.model.fields,field_description:finance_service_connector.field_account_bank_statement_line__fs_payment_terms_text
 #: model:ir.model.fields,field_description:finance_service_connector.field_account_move__fs_payment_terms_text
 #: model:ir.model.fields,field_description:finance_service_connector.field_account_payment__fs_payment_terms_text
@@ -1632,6 +1746,13 @@ msgstr ""
 #: model_terms:ir.ui.view,arch_db:finance_service_connector.view_move_form_finance_form
 msgid ""
 "Payment terms (optional), e.g. Payable within 14 days without deduction"
+msgstr ""
+
+#. module: finance_service_connector
+#. odoo-python
+#: code:addons/finance_service_connector/models/fsc_audit_event.py:0
+#, python-format
+msgid "Payments"
 msgstr ""
 
 #. module: finance_service_connector
@@ -1718,6 +1839,20 @@ msgstr ""
 
 #. module: finance_service_connector
 #. odoo-python
+#: code:addons/finance_service_connector/models/account_move.py:0
+#, python-format
+msgid "Reason: %s"
+msgstr ""
+
+#. module: finance_service_connector
+#. odoo-python
+#: code:addons/finance_service_connector/models/fsc_audit_event.py:0
+#, python-format
+msgid "Recipients"
+msgstr ""
+
+#. module: finance_service_connector
+#. odoo-python
 #: code:addons/finance_service_connector/models/account_partial_reconcile.py:0
 #, python-format
 msgid "Reconciled with %s"
@@ -1735,6 +1870,7 @@ msgstr ""
 #: model:ir.model.fields,field_description:finance_service_connector.field_account_move__fsc_refund_state
 #: model:ir.model.fields,field_description:finance_service_connector.field_account_payment__fsc_refund_state
 #: model_terms:ir.ui.view,arch_db:finance_service_connector.view_move_form_inherit_fsc_gobd
+#: model_terms:ir.ui.view,arch_db:finance_service_connector.view_out_credit_note_tree_inherit_fsc
 #: model_terms:ir.ui.view,arch_db:finance_service_connector.view_out_invoice_tree_inherit_fsc_gobd
 msgid "Refund"
 msgstr ""
@@ -1773,6 +1909,18 @@ msgstr ""
 #: model:ir.model.fields,field_description:finance_service_connector.field_account_move__fsc_replacement_id
 #: model:ir.model.fields,field_description:finance_service_connector.field_account_payment__fsc_replacement_id
 msgid "Replaced by"
+msgstr ""
+
+#. module: finance_service_connector
+#: model:ir.model.fields.selection,name:finance_service_connector.selection__fsc_audit_event__event_type__replaced
+msgid "Replaced by a new invoice"
+msgstr ""
+
+#. module: finance_service_connector
+#. odoo-python
+#: code:addons/finance_service_connector/models/fsc_audit_event.py:0
+#, python-format
+msgid "Replacement"
 msgstr ""
 
 #. module: finance_service_connector
@@ -1820,11 +1968,14 @@ msgid "Reset to draft refused"
 msgstr ""
 
 #. module: finance_service_connector
+#. odoo-python
+#: code:addons/finance_service_connector/models/fsc_audit_event.py:0
 #: model:ir.model.fields,field_description:finance_service_connector.field_account_bank_statement_line__fsc_retention_until
 #: model:ir.model.fields,field_description:finance_service_connector.field_account_move__fsc_retention_until
 #: model:ir.model.fields,field_description:finance_service_connector.field_account_payment__fsc_retention_until
 #: model:ir.model.fields,field_description:finance_service_connector.field_fsc_invoice_archive__retention_until
 #: model:ir.model.fields,field_description:finance_service_connector.field_fsc_legal_hold_wizard__current_retention_until
+#, python-format
 msgid "Retain until"
 msgstr ""
 
@@ -1955,6 +2106,11 @@ msgid "Sent"
 msgstr ""
 
 #. module: finance_service_connector
+#: model:ir.model.fields.selection,name:finance_service_connector.selection__fsc_audit_event__event_type__sent
+msgid "Sent to the member"
+msgstr ""
+
+#. module: finance_service_connector
 #: model:ir.model.fields,field_description:finance_service_connector.field_account_bank_statement_line__fs_service_date_to
 #: model:ir.model.fields,field_description:finance_service_connector.field_account_move__fs_service_date_to
 #: model:ir.model.fields,field_description:finance_service_connector.field_account_payment__fs_service_date_to
@@ -1976,6 +2132,13 @@ msgstr ""
 #. module: finance_service_connector
 #: model:ir.model.fields,field_description:finance_service_connector.field_fsc_invoice_archive__file_size
 msgid "Size (bytes)"
+msgstr ""
+
+#. module: finance_service_connector
+#. odoo-python
+#: code:addons/finance_service_connector/models/fsc_audit_event.py:0
+#, python-format
+msgid "Stamp"
 msgstr ""
 
 #. module: finance_service_connector
@@ -2006,9 +2169,28 @@ msgstr ""
 
 #. module: finance_service_connector
 #. odoo-python
+#: code:addons/finance_service_connector/models/fsc_audit_event.py:0
+#, python-format
+msgid "Status"
+msgstr ""
+
+#. module: finance_service_connector
+#. odoo-python
+#: code:addons/finance_service_connector/models/fsc_audit_event.py:0
+#, python-format
+msgid "Status before"
+msgstr ""
+
+#. module: finance_service_connector
+#. odoo-python
 #: code:addons/finance_service_connector/models/account_move.py:0
 #, python-format
 msgid "Status changed"
+msgstr ""
+
+#. module: finance_service_connector
+#: model_terms:ir.ui.view,arch_db:finance_service_connector.view_move_form_finance_form
+msgid "Storno"
 msgstr ""
 
 #. module: finance_service_connector
@@ -2242,8 +2424,11 @@ msgid "This invoice replaces invoice %(name)s dated %(date)s."
 msgstr ""
 
 #. module: finance_service_connector
+#. odoo-python
+#: code:addons/finance_service_connector/models/fsc_audit_event.py:0
 #: model:ir.model.fields,field_description:finance_service_connector.field_fsc_cancel_wizard__amount_total
 #: model_terms:ir.ui.view,arch_db:finance_service_connector.view_move_form_finance_form
+#, python-format
 msgid "Total"
 msgstr ""
 
@@ -2294,7 +2479,10 @@ msgid "Verify integrity"
 msgstr ""
 
 #. module: finance_service_connector
+#. odoo-python
+#: code:addons/finance_service_connector/models/fsc_audit_event.py:0
 #: model:ir.model.fields,field_description:finance_service_connector.field_fsc_invoice_archive__version
+#, python-format
 msgid "Version"
 msgstr ""
 
@@ -2318,6 +2506,13 @@ msgstr ""
 #. module: finance_service_connector
 #: model_terms:ir.ui.view,arch_db:finance_service_connector.view_fsc_cancel_wizard
 msgid "Why? e.g. wrong member, duplicate invoice, event cancelled ..."
+msgstr ""
+
+#. module: finance_service_connector
+#. odoo-python
+#: code:addons/finance_service_connector/models/fsc_audit_event.py:0
+#, python-format
+msgid "With"
 msgstr ""
 
 #. module: finance_service_connector
@@ -2446,6 +2641,13 @@ msgstr ""
 msgid ""
 "must be refunded.\n"
 "                    Click <strong>Refund</strong> to record the payment back to the member."
+msgstr ""
+
+#. module: finance_service_connector
+#. odoo-python
+#: code:addons/finance_service_connector/wizard/fsc_cancel_wizard.py:0
+#, python-format
+msgid "new draft"
 msgstr ""
 
 #. module: finance_service_connector

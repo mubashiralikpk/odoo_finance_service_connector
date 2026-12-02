@@ -64,6 +64,36 @@ class AccountMoveSend(models.TransientModel):
                 attachments = (attachments - move.invoice_pdf_report_id) | move.fsc_view_pdf_id
         return attachments
 
+    @api.model
+    def _hook_if_success(self, moves_data, from_cron=False, allow_fallback_pdf=False):
+        """Send & Print delivered the invoice: status "Sent" and an audit record of what was sent,
+        how and to whom (the exact files with their SHA-256, as archived)."""
+        super()._hook_if_success(moves_data, from_cron=from_cron, allow_fallback_pdf=allow_fallback_pdf)
+        for move, move_data in moves_data.items():
+            if not (move.fsc_is_gobd_document and move.state == 'posted' and move.fsc_issued_at):
+                continue
+            emailed = bool(move_data.get('send_mail') and move.partner_id.email)
+            channels = [c for c, on in (('email', emailed), ('download', move_data.get('download'))) if on]
+            if not channels:
+                continue
+            files = self._get_invoice_extra_attachments(move)
+            sha = {r.attachment_id: r for r in move.sudo().fsc_archive_ids}
+            recipients = []
+            if emailed:
+                # the people actually notified by the e-mail just posted (recipients + followers)
+                comment = self.env.ref('mail.mt_comment')
+                message = move.sudo().message_ids.filtered(lambda m: m.subtype_id == comment)[:1]
+                recipients = sorted(set(filter(None, (message.notification_ids.res_partner_id | message.partner_ids).mapped('email'))))
+            move._fsc_log('sent', new={
+                'channel': ', '.join(channels),
+                'recipients': recipients,
+                'files': {f.name: (sha[f].sha256 if f in sha else None) for f in files},
+                'version': max([sha[f].version for f in files if f in sha] or [1]),
+                'status': move.fsc_status,
+            })
+            if not move.is_move_sent:
+                move.sudo().is_move_sent = True
+
     def _download(self, attachment_ids, moves_data=None):
         """Send & Print -> Download: one GoBD invoice PDF is downloaded with its status stamp
         (PAID / CANCELLED). The stored original and the e-mail attachment stay unchanged."""
