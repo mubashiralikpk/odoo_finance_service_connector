@@ -412,7 +412,11 @@ class AccountMove(models.Model):
         storno = self.fsc_cancellation_id if self.move_type == 'out_invoice' else self
         if not storno or storno.currency_id.is_zero(storno.amount_residual):
             raise UserError(_('There is nothing left to refund.'))
-        return storno.action_register_payment()
+        action = storno.action_register_payment()
+        # like Odoo's own "Register Payment" button: after the payment, stay on the invoice
+        # (which then shows "Refunded") instead of opening the payment record
+        action['context'] = dict(action.get('context') or {}, dont_redirect_to_payments=True)
+        return action
 
     @api.depends('fsc_replaced_by_ids')
     def _compute_fsc_replacement_id(self):
