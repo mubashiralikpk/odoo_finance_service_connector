@@ -65,7 +65,7 @@ msgstr ""
 #. module: finance_service_connector
 #: model_terms:ir.ui.view,arch_db:finance_service_connector.view_move_form_finance_form
 msgid ""
-"<span invisible=\"fsc_status in ('cancelled', 'storno')\">Issued and locked (GoBD). To change it: \"Cancel invoice\" (Stornorechnung + new invoice) or \"Credit Note\" (partial correction).</span>\n"
+"<span invisible=\"fsc_status in ('cancelled', 'storno')\">Issued and locked (GoBD). To change it: \"Cancel invoice\" (Stornorechnung + new invoice).</span>\n"
 "                    <span invisible=\"fsc_status != 'cancelled'\">Cancelled and locked (GoBD). The original stays archived unchanged; the cancellation invoice and all document versions are kept.</span>\n"
 "                    <span invisible=\"fsc_status != 'storno'\">Cancellation invoice, issued and locked (GoBD).</span>\n"
 "                    Archive:"
@@ -122,8 +122,8 @@ msgstr ""
 #: code:addons/finance_service_connector/models/account_move.py:0
 #, python-format
 msgid ""
-"A correction is issued as a credit note: open the original invoice and click"
-" \"Credit Note\"."
+"A correction is made with \"Cancel invoice\" on the original invoice "
+"(cancellation invoice + corrected new invoice)."
 msgstr ""
 
 #. module: finance_service_connector
@@ -131,8 +131,8 @@ msgstr ""
 #: code:addons/finance_service_connector/models/account_move.py:0
 #, python-format
 msgid ""
-"A correction must reference the original invoice. Create it with \"Credit "
-"Note\" from the original invoice."
+"A correction must reference the original invoice. Use \"Cancel invoice\" on "
+"the original invoice."
 msgstr ""
 
 #. module: finance_service_connector
@@ -1176,8 +1176,8 @@ msgstr ""
 #, python-format
 msgid ""
 "GoBD: %(names)s has been issued and can no longer be changed (%(fields)s). "
-"To correct it, click \"Cancel invoice\" (cancellation invoice + new invoice)"
-" or \"Credit Note\" for a partial correction."
+"To correct it, click \"Cancel invoice\" (cancellation invoice + new "
+"invoice)."
 msgstr ""
 
 #. module: finance_service_connector
@@ -1185,9 +1185,8 @@ msgstr ""
 #: code:addons/finance_service_connector/models/account_move.py:0
 #, python-format
 msgid ""
-"GoBD: %s has been issued and cannot be reset to draft. To cancel it, click "
-"\"Cancel invoice\" (cancellation invoice + new invoice); for a partial "
-"correction click \"Credit Note\"."
+"GoBD: %s has been issued and cannot be reset to draft. To correct or cancel "
+"it, click \"Cancel invoice\" (cancellation invoice + new invoice)."
 msgstr ""
 
 #. module: finance_service_connector
@@ -1836,13 +1835,6 @@ msgstr ""
 #. module: finance_service_connector
 #: model:ir.model,name:finance_service_connector.model_account_partial_reconcile
 msgid "Partial Reconcile"
-msgstr ""
-
-#. module: finance_service_connector
-#: model_terms:ir.ui.view,arch_db:finance_service_connector.view_move_form_inherit_fsc_gobd
-msgid ""
-"Partial correction of this invoice (Rechnungskorrektur). To cancel the whole"
-" invoice use \"Cancel invoice\"."
 msgstr ""
 
 #. module: finance_service_connector
@@ -2885,4 +2877,12 @@ msgstr ""
 #. module: finance_service_connector
 #: model_terms:ir.ui.view,arch_db:finance_service_connector.view_move_form_finance_form
 msgid "· Replaced by"
+msgstr ""
+
+#. odoo-python
+#: code:addons/finance_service_connector/wizard/account_move_reversal.py:0
+#, python-format
+msgid ""
+"Issued customer invoices are corrected only with \"Cancel invoice\" "
+"(cancellation invoice + new invoice), not with a credit note: %s"
 msgstr ""

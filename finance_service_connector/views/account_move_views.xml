@@ -27,15 +27,13 @@
                         invisible="fsc_archive_state != 'pending' or state != 'posted'"
                         groups="account.group_account_invoice"/>
             </xpath>
-            <!-- Odoo's credit note: only for a partial correction of an active invoice. Never on a cancelled
-                 invoice or on a Stornorechnung (the full cancellation is "Cancel invoice"). -->
+            <!-- No "Credit Note" on customer invoices (as in the Pitstop CRM): an issued invoice is corrected
+                 only with "Cancel invoice" (Stornorechnung + new invoice). Vendor bills keep Odoo's button. -->
             <xpath expr="//header/button[@name='button_cancel'][contains(@invisible, &quot;move_type == 'entry'&quot;)]" position="attributes">
                 <attribute name="invisible">not id or state != 'draft' or move_type == 'entry' or fsc_status == 'archived'</attribute>
             </xpath>
             <xpath expr="//header/button[@name='action_reverse']" position="attributes">
-                <attribute name="string">Credit Note</attribute>
-                <attribute name="help">Partial correction of this invoice (Rechnungskorrektur). To cancel the whole invoice use "Cancel invoice".</attribute>
-                <attribute name="invisible">move_type not in ('out_invoice', 'in_invoice') or state != 'posted' or fsc_status in ('cancelled', 'storno')</attribute>
+                <attribute name="invisible">move_type != 'in_invoice' or state != 'posted'</attribute>
             </xpath>
             <xpath expr="//notebook" position="inside">
                 <page string="GoBD" name="fsc_gobd_tab"

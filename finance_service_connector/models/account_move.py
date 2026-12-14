@@ -557,11 +557,11 @@ class AccountMove(models.Model):
         # -- Correction
         if self.fs_invoice_type == 'CORRECTION':
             if self.move_type == 'out_invoice':
-                issues.append(_('A correction is issued as a credit note: open the original invoice '
-                                'and click "Credit Note".'))
+                issues.append(_('A correction is made with "Cancel invoice" on the original invoice '
+                                '(cancellation invoice + corrected new invoice).'))
             elif not self.reversed_entry_id:
-                issues.append(_('A correction must reference the original invoice. Create it with '
-                                '"Credit Note" from the original invoice.'))
+                issues.append(_('A correction must reference the original invoice. Use "Cancel invoice" '
+                                'on the original invoice.'))
 
         # -- Lines (§14 Abs. 4 Nr. 5 UStG, EN 16931 BR-CO-04)
         if not lines:
@@ -901,8 +901,8 @@ class AccountMove(models.Model):
                     fields_desc = ', '.join(sorted(self._fields[f].string for f in locked if f in self._fields))
                     raise UserError(_(
                         'GoBD: %(names)s has been issued and can no longer be changed (%(fields)s). '
-                        'To correct it, click "Cancel invoice" (cancellation invoice + new invoice) '
-                        'or "Credit Note" for a partial correction.', names=names, fields=fields_desc))
+                        'To correct it, click "Cancel invoice" (cancellation invoice + new invoice).',
+                        names=names, fields=fields_desc))
         res = super().write(vals)
         if archive_change:
             archive_change._fsc_archive_log(restored=bool(vals['active']))
@@ -928,8 +928,8 @@ class AccountMove(models.Model):
             self.env['fsc.audit.event']._log_outside_transaction(
                 issued, 'reset_blocked', reason=_('Reset to draft refused'))
             raise UserError(_(
-                'GoBD: %s has been issued and cannot be reset to draft. To cancel it, click "Cancel invoice" '
-                '(cancellation invoice + new invoice); for a partial correction click "Credit Note".',
+                'GoBD: %s has been issued and cannot be reset to draft. To correct or cancel it, click '
+                '"Cancel invoice" (cancellation invoice + new invoice).',
                 ', '.join(issued.mapped('name'))))
         return super().button_draft()
 

@@ -69,12 +69,12 @@ msgstr ":<br/>"
 #. module: finance_service_connector
 #: model_terms:ir.ui.view,arch_db:finance_service_connector.view_move_form_finance_form
 msgid ""
-"<span invisible=\"fsc_status in ('cancelled', 'storno')\">Issued and locked (GoBD). To change it: \"Cancel invoice\" (Stornorechnung + new invoice) or \"Credit Note\" (partial correction).</span>\n"
+"<span invisible=\"fsc_status in ('cancelled', 'storno')\">Issued and locked (GoBD). To change it: \"Cancel invoice\" (Stornorechnung + new invoice).</span>\n"
 "                    <span invisible=\"fsc_status != 'cancelled'\">Cancelled and locked (GoBD). The original stays archived unchanged; the cancellation invoice and all document versions are kept.</span>\n"
 "                    <span invisible=\"fsc_status != 'storno'\">Cancellation invoice, issued and locked (GoBD).</span>\n"
 "                    Archive:"
 msgstr ""
-"<span invisible=\"fsc_status in ('cancelled', 'storno')\">Ausgestellt und gesperrt (GoBD). Änderungen: „Rechnung stornieren“ (Stornorechnung + neue Rechnung) oder „Rechnungskorrektur“ (Teilkorrektur).</span>\n"
+"<span invisible=\"fsc_status in ('cancelled', 'storno')\">Ausgestellt und gesperrt (GoBD). Änderungen: „Rechnung stornieren“ (Stornorechnung + neue Rechnung).</span>\n"
 "                    <span invisible=\"fsc_status != 'cancelled'\">Storniert und gesperrt (GoBD). Das Original bleibt unverändert archiviert; die Stornorechnung und alle Dokumentversionen bleiben erhalten.</span>\n"
 "                    <span invisible=\"fsc_status != 'storno'\">Stornorechnung, ausgestellt und gesperrt (GoBD).</span>\n"
 "                    Archiv:"
@@ -136,22 +136,22 @@ msgstr ""
 #: code:addons/finance_service_connector/models/account_move.py:0
 #, python-format
 msgid ""
-"A correction is issued as a credit note: open the original invoice and click"
-" \"Credit Note\"."
+"A correction is made with \"Cancel invoice\" on the original invoice "
+"(cancellation invoice + corrected new invoice)."
 msgstr ""
-"Eine Korrektur wird als Rechnungskorrektur ausgestellt: Öffnen Sie die "
-"ursprüngliche Rechnung und klicken Sie auf „Gutschrift“."
+"Eine Korrektur erfolgt mit „Rechnung stornieren“ auf der Originalrechnung "
+"(Stornorechnung + korrigierte neue Rechnung)."
 
 #. module: finance_service_connector
 #. odoo-python
 #: code:addons/finance_service_connector/models/account_move.py:0
 #, python-format
 msgid ""
-"A correction must reference the original invoice. Create it with \"Credit "
-"Note\" from the original invoice."
+"A correction must reference the original invoice. Use \"Cancel invoice\" on "
+"the original invoice."
 msgstr ""
-"Eine Korrektur muss sich auf die ursprüngliche Rechnung beziehen. Erstellen "
-"Sie sie über „Gutschrift“ aus der ursprünglichen Rechnung."
+"Eine Korrektur muss sich auf die Originalrechnung beziehen. Verwenden Sie "
+"„Rechnung stornieren“ auf der Originalrechnung."
 
 #. module: finance_service_connector
 #. odoo-python
@@ -1239,26 +1239,24 @@ msgstr "GoBD Aufbewahrungssperre / Aufbewahrung"
 #, python-format
 msgid ""
 "GoBD: %(names)s has been issued and can no longer be changed (%(fields)s). "
-"To correct it, click \"Cancel invoice\" (cancellation invoice + new invoice)"
-" or \"Credit Note\" for a partial correction."
+"To correct it, click \"Cancel invoice\" (cancellation invoice + new "
+"invoice)."
 msgstr ""
 "GoBD: %(names)s wurde ausgestellt und kann nicht mehr geändert werden "
 "(%(fields)s). Zum Korrigieren klicken Sie auf „Rechnung stornieren“ "
-"(Stornorechnung + neue Rechnung) oder für eine Teilkorrektur auf "
-"„Rechnungskorrektur“."
+"(Stornorechnung + neue Rechnung)."
 
 #. module: finance_service_connector
 #. odoo-python
 #: code:addons/finance_service_connector/models/account_move.py:0
 #, python-format
 msgid ""
-"GoBD: %s has been issued and cannot be reset to draft. To cancel it, click "
-"\"Cancel invoice\" (cancellation invoice + new invoice); for a partial "
-"correction click \"Credit Note\"."
+"GoBD: %s has been issued and cannot be reset to draft. To correct or cancel "
+"it, click \"Cancel invoice\" (cancellation invoice + new invoice)."
 msgstr ""
 "GoBD: %s wurde ausgestellt und kann nicht auf Entwurf zurückgesetzt werden. "
-"Zum Stornieren klicken Sie auf „Rechnung stornieren“ (Stornorechnung + neue "
-"Rechnung); für eine Teilkorrektur auf „Rechnungskorrektur“."
+"Zum Korrigieren oder Stornieren klicken Sie auf „Rechnung stornieren“ "
+"(Stornorechnung + neue Rechnung)."
 
 #. module: finance_service_connector
 #. odoo-python
@@ -1942,15 +1940,6 @@ msgstr ""
 #: model:ir.model,name:finance_service_connector.model_account_partial_reconcile
 msgid "Partial Reconcile"
 msgstr "Teilausgleich"
-
-#. module: finance_service_connector
-#: model_terms:ir.ui.view,arch_db:finance_service_connector.view_move_form_inherit_fsc_gobd
-msgid ""
-"Partial correction of this invoice (Rechnungskorrektur). To cancel the whole"
-" invoice use \"Cancel invoice\"."
-msgstr ""
-"Teilkorrektur dieser Rechnung (Rechnungskorrektur). Um die ganze Rechnung zu"
-" stornieren, verwenden Sie „Rechnung stornieren“."
 
 #. module: finance_service_connector
 #: model:ir.model.fields.selection,name:finance_service_connector.selection__account_move__fsc_status__partial
@@ -3079,3 +3068,13 @@ msgstr "· USt-IdNr. des Kunden:"
 #: model_terms:ir.ui.view,arch_db:finance_service_connector.view_move_form_finance_form
 msgid "· Replaced by"
 msgstr "· Ersetzt durch"
+
+#. odoo-python
+#: code:addons/finance_service_connector/wizard/account_move_reversal.py:0
+#, python-format
+msgid ""
+"Issued customer invoices are corrected only with \"Cancel invoice\" "
+"(cancellation invoice + new invoice), not with a credit note: %s"
+msgstr ""
+"Ausgestellte Rechnungen werden nur mit „Rechnung stornieren“ (Stornorechnung"
+" + neue Rechnung) korrigiert, nicht mit einer Gutschrift: %s"

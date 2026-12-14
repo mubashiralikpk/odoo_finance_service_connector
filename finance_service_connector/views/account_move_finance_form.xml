@@ -36,7 +36,7 @@
                 </div>
                 <div class="alert alert-info mb-0" role="status"
                      invisible="not fsc_issued_at or not fsc_is_gobd_document">
-                    <span invisible="fsc_status in ('cancelled', 'storno')">Issued and locked (GoBD). To change it: "Cancel invoice" (Stornorechnung + new invoice) or "Credit Note" (partial correction).</span>
+                    <span invisible="fsc_status in ('cancelled', 'storno')">Issued and locked (GoBD). To change it: "Cancel invoice" (Stornorechnung + new invoice).</span>
                     <span invisible="fsc_status != 'cancelled'">Cancelled and locked (GoBD). The original stays archived unchanged; the cancellation invoice and all document versions are kept.</span>
                     <span invisible="fsc_status != 'storno'">Cancellation invoice, issued and locked (GoBD).</span>
                     Archive: <field name="fsc_archive_state" nolabel="1" class="d-inline fw-bold"/> ·
